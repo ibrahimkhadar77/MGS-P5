@@ -1141,7 +1141,7 @@ function computeTopReportersByPeriod(rows, period){
     const name = r.observer || 'Unknown';
     counts[name] = (counts[name] || 0) + 1;
   });
-  return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,10);
 }
 function renderTopReportersPeriod(rows){
   const list = document.getElementById('topReportersPeriod');
