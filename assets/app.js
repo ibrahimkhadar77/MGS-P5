@@ -588,10 +588,10 @@ function closeEvidenceModal(){
 function parseRows(csvText){
   const parsed = Papa.parse(csvText, {header:true, skipEmptyLines:true});
   return parsed.data.map(r=>{
-    const keys = Object.keys(r);
+    const keys = Object.keys(r); const findExact = (names) => { const k = keys.find(k=>names.includes(k.trim().toLowerCase())); return k?(r[k]||'').trim():''; };
     const find = (needle) => { const k = keys.find(k=>k.toLowerCase().includes(needle)); return k?(r[k]||'').trim():''; };
     return {
-      dateObs: find('date and time of observation') || find('timestamp'),
+      dateObs: find('date and time of observation') || find('date of observation') || findExact(['column 1','col_1']) || find('timestamp'),
       location: find('location of observation') || find('location'),
       observer: find("observer's name") || find('observer name') || 'Unknown',
       type: find('type of observation'),
@@ -619,9 +619,9 @@ function parseRowsFromObjects(flat){
       const k = keys.find(key => String(key).toLowerCase().includes(needle));
       return k ? String(r[k] ?? '').trim() : '';
     };
-    const sev = parseInt(find('severity potential'), 10);
+    const findExact = (names) => { const k = keys.find(key => names.includes(String(key).trim().toLowerCase())); return k ? String(r[k] ?? '').trim() : ''; }; const sev = parseInt(find('severity potential'), 10);
     return {
-      dateObs: find('date and time of observation') || find('timestamp'),
+      dateObs: find('date and time of observation') || find('date of observation') || findExact(['column 1','col_1']) || find('timestamp'),
       location: find('location of observation') || find('location'),
       observer: find("observer's name") || find('observer name') || 'Unknown',
       type: find('type of observation'),
