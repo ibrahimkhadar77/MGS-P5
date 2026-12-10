@@ -14,8 +14,13 @@
     'muzahir':'Muzahir Ali',
     'sheryar nisar':'Sheryar Nisar Ahmed',
     'vishnu dev k':'Vishnu Dev',
-    'md. naushad alam':'Naushad Alam','md naushad alam':'Naushad Alam'
+    'md. naushad alam':'Naushad Alam','md naushad alam':'Naushad Alam',
+    'fahad':'Fahad Alsahli',
+    'nadeem':'Nadeem Lohar',
+    'asghar':'Muhammad Asghar Ali','ali asghar':'Muhammad Asghar Ali'
   };
+  // Pairs confirmed as different people: never listed as possible duplicates.
+  var DIFFERENT = ['kaleem|nadeem lohar','abdullah nadeem|nadeem lohar','shaji|shahid'];
 
   function titleCase(s){
     return s.toLowerCase().replace(/(^|[\s.\-'])([a-z])/g, function(m, p, c){ return p + c.toUpperCase(); });
@@ -54,22 +59,42 @@
     return prev[n];
   }
 
-  function process(rows){
+  // Observation dates in the future are impossible. If the day/month are swapped (e.g. 12 Nov entered as 12/11
+  // and read as 11 Dec) and the swapped date is not in the future, use the swapped date; otherwise use today's date.
+  function fixDate(str){
+    if(!str) return null;
+    var o = new Date(String(str).trim());
+    if(isNaN(o.getTime())) return null;
     var now = new Date();
+    if(o <= now) return null;
+    var how, d2;
+    var day = o.getUTCDate(), mon = o.getUTCMonth() + 1;
+    var sw = day <= 12 ? new Date(Date.UTC(o.getUTCFullYear(), day - 1, mon, o.getUTCHours(), o.getUTCMinutes())) : null;
+    if(sw && !isNaN(sw.getTime()) && sw <= now){ d2 = sw; how = 'day/month swapped'; }
+    else {
+      d2 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), o.getUTCHours(), o.getUTCMinutes()));
+      if(d2 > now) d2 = now;
+      how = 'set to today';
+    }
+    return {iso: d2.toISOString(), how: how};
+  }
+
+  function process(rows){
     return rows.map(function(r){
       var o = {}; for(var k in r) o[k] = r[k];
       o.observerRaw = r.observer;
       o.observer = cleanName(r.observer);
+      var f = fixDate(r.dateObs);
+      if(f){ o.dateObsRaw = r.dateObs; o.dateObs = f.iso; o.dateFix = f.how; }
       return o;
     });
   }
 
   function analyse(rows){
-    var now = new Date(), future = [], noSev = [], merged = {}, counts = {};
+    var fixed = [], noSev = [], merged = {}, counts = {};
     rows.forEach(function(r){
       counts[r.observer] = (counts[r.observer] || 0) + 1;
-      var d = (typeof parseDate === 'function') ? parseDate(r.dateObs) : null;
-      if(d && d > now) future.push(r);
+      if(r.dateFix) fixed.push(r);
       if(r.severity === null && !isPositive(r.type)) noSev.push(r);
       var raw = String(r.observerRaw == null ? '' : r.observerRaw).trim();
       if(raw && raw !== r.observer){
@@ -87,10 +112,11 @@
         var small = ta.length <= tb.length ? ta : tb, big = ta.length <= tb.length ? tb : ta;
         var subset = small.every(function(t){ return big.indexOf(t) > -1; });
         var close = Math.abs(a.length - b.length) <= 2 && lev(a, b) <= 2;
-        if(subset || close) possible.push([names[i], names[j]]);
+        var skip = DIFFERENT.indexOf(a + '|' + b) > -1 || DIFFERENT.indexOf(b + '|' + a) > -1;
+        if(!skip && (subset || (close && a.length >= 8))) possible.push([names[i], names[j]]);
       }
     }
-    return {future: future, noSev: noSev, merged: Object.keys(merged).map(function(k){ return merged[k]; }).sort(function(x, y){ return y.n - x.n; }), possible: possible, counts: counts};
+    return {fixed: fixed, noSev: noSev, merged: Object.keys(merged).map(function(k){ return merged[k]; }).sort(function(x, y){ return y.n - x.n; }), possible: possible, counts: counts};
   }
 
   function ensureTab(){
@@ -104,7 +130,7 @@
     pane.className = 'tab-content'; pane.setAttribute('data-tab', 'dataquality');
     pane.innerHTML = '<div class="t-panel"><div class="panel-head"><div class="panel-head-main">' +
       '<svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>Data Quality</div></div>' +
-      '<p class="hint">Entries that may distort counts &mdash; click a row to filter to it. Name variants are merged automatically; possible duplicates are only flagged.</p>' +
+      '<p class="hint">Corrections applied automatically (names, impossible future dates) and entries still needing a fix in the sheet. Click a row to filter to it.</p>' +
       '<div class="attn-summary" id="dqSummary"></div><div class="attn-list" id="dqList"></div></div>';
     panels.appendChild(pane);
   }
@@ -115,14 +141,14 @@
     if(!list || !sum) return;
     var a = analyse(rows), esc = escapeHtml, html = '';
     sum.innerHTML =
-      '<span class="attn-summary-chip ' + (a.future.length ? 'crit' : 'ok') + '">' + a.future.length + ' Future-dated</span>' +
+      '<span class="attn-summary-chip ok">' + a.fixed.length + ' Dates corrected</span>' +
       '<span class="attn-summary-chip ' + (a.noSev.length ? 'warn' : 'ok') + '">' + a.noSev.length + ' Missing severity</span>' +
       '<span class="attn-summary-chip ok">' + a.merged.reduce(function(s, m){ return s + m.n; }, 0) + ' Names cleaned</span>' +
       '<span class="attn-summary-chip ' + (a.possible.length ? 'warn' : 'ok') + '">' + a.possible.length + ' Possible duplicates</span>';
-    a.future.forEach(function(r){
-      html += '<div class="attn-row crit" data-loc="' + esc(normLoc(r.location)) + '"><span class="attn-badge">FUTURE DATE</span>' +
-        '<span class="attn-meta"><b>' + esc((r.dateObs || '').split(' ')[0]) + '</b> &middot; ' + esc(r.location || '—') + ' &middot; ' + esc(r.observer) + '</span>' +
-        '<span class="attn-days">check date</span></div>';
+    a.fixed.forEach(function(r){
+      html += '<div class="attn-row warn" data-loc="' + esc(normLoc(r.location)) + '"><span class="attn-badge">DATE CORRECTED</span>' +
+        '<span class="attn-meta"><b>' + esc(String(r.dateObsRaw).slice(0, 10)) + '</b> &rarr; <b>' + esc(String(r.dateObs).slice(0, 10)) + '</b> &middot; ' + esc(r.location || '—') + ' &middot; ' + esc(r.observer) + '</span>' +
+        '<span class="attn-days">' + esc(r.dateFix) + '</span></div>';
     });
     a.possible.forEach(function(p){
       html += '<div class="attn-row warn" data-obs="' + esc(p[0]) + '"><span class="attn-badge">POSSIBLE DUPLICATE</span>' +
@@ -135,7 +161,7 @@
         '<span class="attn-meta"><b>' + esc(r.location || '—') + '</b> &middot; ' + esc(r.observer) + ' &middot; ' + esc((r.what || '').slice(0, 45)) + '</span>' +
         '<span class="attn-days">' + esc((r.dateObs || '').split(' ')[0]) + '</span></div>';
     });
-    if(a.noSev.length > shown.length) html += '<div class="attn-empty">+ ' + (a.noSev.length - shown.length) + ' more rows without severity (non-positive observations).</div>';
+    if(a.noSev.length > shown.length) html += '<div class="attn-empty">+ ' + (a.noSev.length - shown.length) + ' more rows without severity (non-positive observations; shown as N/A, complete them in the sheet).</div>';
     a.merged.forEach(function(m){
       html += '<div class="attn-row warn" data-obs="' + esc(m.to) + '"><span class="attn-badge">NAME MERGED</span>' +
         '<span class="attn-meta"><b>' + esc(m.from) + '</b> &rarr; <b>' + esc(m.to) + '</b></span><span class="attn-days">' + m.n + ' row' + (m.n > 1 ? 's' : '') + '</span></div>';
