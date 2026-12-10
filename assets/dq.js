@@ -119,7 +119,7 @@
     return {fixed: fixed, noSev: noSev, merged: Object.keys(merged).map(function(k){ return merged[k]; }).sort(function(x, y){ return y.n - x.n; }), possible: possible, counts: counts};
   }
 
-  function ensureTab(){
+  function ensureTab(){ return; /* Data Quality tab removed; corrections still apply */
     if(document.querySelector('.tab-btn[data-tab="dataquality"]')) return;
     var tabs = document.querySelector('.tabs'), panels = document.querySelector('.tab-panels');
     if(!tabs || !panels) return;
