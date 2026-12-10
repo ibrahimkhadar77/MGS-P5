@@ -733,13 +733,13 @@ async function loadRowsFromDirectSheet(){
 }
 
 function applyLoadedRows(rows, sourceLabel){
-  ALL_ROWS = rows;
+  ALL_ROWS = (window.DQ ? window.DQ.process(rows) : rows);
   hideBanner();
   document.getElementById('sourceNote').textContent = sourceLabel;
   populateDropdowns();
   syncDropdowns();
   renderAll();
-  setSync(false, 'Data loaded ' + new Date().toLocaleTimeString());
+  if(window.DQ) window.DQ.render(ALL_ROWS); setSync(false, 'Data loaded ' + new Date().toLocaleTimeString());
 }
 
 /* ============================================================
