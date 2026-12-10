@@ -1205,7 +1205,7 @@ function renderMonthly(rows){
       animation:{duration:600, easing:'easeOutQuart'},
       plugins:{
         legend:{ position:'bottom', labels:{ font:{family:'Inter',size:11}, color:cv('--ink-soft'), boxWidth:10, padding:14, usePointStyle:true, pointStyle:'circle' } },
-        tooltip:{ backgroundColor:cv('--tooltip-bg'), titleColor:cv('--ink'), bodyColor:cv('--ink-soft'), borderColor:cv('--tooltip-border'), borderWidth:1, padding:10, cornerRadius:10, titleFont:{family:'Inter',weight:'700',size:12}, bodyFont:{family:'Inter',size:11.5} }
+        tooltip:{ backgroundColor:cv('--tooltip-bg'), titleColor:cv('--ink'), bodyColor:cv('--ink-soft'), borderColor:cv('--tooltip-border'), borderWidth:1, padding:10, cornerRadius:10, titleFont:{family:'Inter',weight:'700',size:12}, bodyFont:{family:'Inter',size:11.5} }, stackTotalPlugin:{ enabled:true }
       },
       scales:{
         x:{ stacked:true, grid:{display:false}, ticks:{font:{family:'Inter',size:10.5}, color:cv('--ink-faint')} },
@@ -1329,7 +1329,7 @@ const MODAL_CHART_RENDERERS = {
         animation:{duration:600, easing:'easeOutQuart'},
         plugins:{
           legend:{ position:'bottom', labels:{ font:{family:'Inter',size:11}, color:cv('--ink-soft'), boxWidth:10, padding:14, usePointStyle:true, pointStyle:'circle' } },
-          tooltip:{ backgroundColor:cv('--tooltip-bg'), titleColor:cv('--ink'), bodyColor:cv('--ink-soft'), borderColor:cv('--tooltip-border'), borderWidth:1, padding:10, cornerRadius:10, titleFont:{family:'Inter',weight:'700',size:12}, bodyFont:{family:'Inter',size:11.5} }
+          tooltip:{ backgroundColor:cv('--tooltip-bg'), titleColor:cv('--ink'), bodyColor:cv('--ink-soft'), borderColor:cv('--tooltip-border'), borderWidth:1, padding:10, cornerRadius:10, titleFont:{family:'Inter',weight:'700',size:12}, bodyFont:{family:'Inter',size:11.5} }, stackTotalPlugin:{ enabled:true }
         },
         scales:{
           x:{ stacked:true, grid:{display:false}, ticks:{font:{family:'Inter',size:10.5}, color:cv('--ink-faint')} },
@@ -1574,7 +1574,7 @@ const valueLabelPlugin = {
     ctx.restore();
   }
 };
-if(typeof Chart !== 'undefined'){ Chart.register(valueLabelPlugin); }
+const stackTotalPlugin = { id:'stackTotalPlugin', beforeUpdate(chart, args, opts){ if(!opts || !opts.enabled) return; chart.options.layout = chart.options.layout || {}; chart.options.layout.padding = {top:18}; }, afterDatasetsDraw(chart, args, opts){ if(!opts || !opts.enabled) return; const ctx = chart.ctx; const n = (chart.data.labels || []).length; ctx.save(); ctx.font = '700 11px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillStyle = cv('--ink'); for(let i = 0; i < n; i++){ let total = 0, top = null, x = null; chart.data.datasets.forEach((d, di)=>{ if(!chart.isDatasetVisible(di)) return; const v = Number(d.data[i]) || 0; total += v; const el = chart.getDatasetMeta(di).data[i]; if(el && v > 0){ x = el.x; if(top === null || el.y < top) top = el.y; } }); if(total > 0 && top !== null) ctx.fillText(String(total), x, top - 4); } ctx.restore(); } }; if(typeof Chart !== 'undefined'){ Chart.register(valueLabelPlugin); Chart.register(stackTotalPlugin); }
 
 function drawLineChart(id, labels, data, fullLabels, opts){
   const ctx = document.getElementById(id);
