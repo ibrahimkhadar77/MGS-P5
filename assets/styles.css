@@ -375,7 +375,7 @@ svg.ic{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; 
   font-family:'Inter',sans-serif; font-size:11px; font-weight:700; background:var(--blue);
   color:#fff; border-radius:var(--radius-pill); padding:4px 10px; white-space:nowrap; flex-shrink:0;
 }
-.rep-row.static{cursor:default;}
+.rep-row.static{cursor:default;} #topReportersPeriod{gap:4px;} #topReportersPeriod .rep-row.static{padding:3px 12px; gap:10px;} #topReportersPeriod .rep-rank{width:20px; height:20px; font-size:10px;} #topReportersPeriod .rep-count{padding:2px 9px;}
 .rep-row.static:hover{background:none; border-color:var(--line);}
 
 /* segmented weekly/monthly/PTD toggle (Top Reporters Performance) */
