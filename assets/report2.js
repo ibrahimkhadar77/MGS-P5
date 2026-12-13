@@ -122,7 +122,8 @@
     var cats = countBy(rows, function(r){ return r.category || 'Uncategorised'; });
     var catRows = cats.map(function(c){ var rs = rows.filter(function(r){ return (r.category || 'Uncategorised') === c[0]; }); var st = stats(rs, p.to); st.name = c[0]; return st; });
     var prevCats = {}; if(prev) countBy(prev, function(r){ return r.category || 'Uncategorised'; }).forEach(function(c){ prevCats[c[0]] = c[1]; });
-    var locName = function(r){ try{ return normLoc(r.location) || 'Not stated'; }catch(e){ return r.location || 'Not stated'; } };
+    var locSeen = {};
+    var locName = function(r){ var v; try{ v = normLoc(r.location) || r.location; }catch(e){ v = r.location; } v = String(v || '').trim(); if(!v) return 'Not stated'; var k = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); if(!k) return v; if(!locSeen[k]) locSeen[k] = v.toUpperCase().replace(/\s+/g, ' '); return locSeen[k]; };
     var locs = countBy(rows, locName);
     var hot = countBy(rows.filter(function(r){ return !isPos(r); }), locName).map(function(c){ var o = rows.filter(function(r){ return !isPos(r) && isOpen(r) && locName(r) === c[0]; }).length; return [c[0], c[1], o]; });
     var obs = countBy(rows, function(r){ return r.observer; }).filter(function(x){ return x[0] !== 'Unknown'; });
@@ -173,6 +174,7 @@
   function logoImg(d, x, y, h){ var w = h * LOGO.ratio; d.addImage(LOGO.url, 'PNG', x, y, w, h, 'bqcl', 'FAST'); return w; }
 
   function pageHeader(d, W, D, title){
+    var pn = d.internal.getCurrentPageInfo().pageNumber; d.__hdr = d.__hdr || {}; if(d.__hdr[pn]) return; d.__hdr[pn] = 1;
     var h = 30, w = logoImg(d, 40, 16, h);
     font(d, 11, true); ink(d, C.navy); d.text(title, W - 40, 28, {align: 'right'});
     font(d, 8, false); ink(d, C.grey); d.text(pt(D.p.label), W - 40, 40, {align: 'right'});
@@ -185,11 +187,12 @@
   }
   function sectionTitle(d, x, y, w, t){ font(d, 10.5, true); ink(d, C.navy); d.text(t.toUpperCase(), x, y); fill(d, C.teal); d.rect(x, y + 4, 24, 2, 'F'); stroke(d, C.line); d.setLineWidth(.6); d.line(x + 28, y + 5, x + w, y + 5); return y + 20; }
   function kpiCard(d, x, y, w, h, label, value, sub, color, delta){
+    var hasD = delta !== null && delta !== undefined;
     fill(d, C.light); d.roundedRect(x, y, w, h, 5, 5, 'F'); fill(d, color); d.roundedRect(x, y, 4, h, 2, 2, 'F');
-    font(d, 7.5, true); ink(d, C.grey); d.text(label.toUpperCase(), x + 13, y + 16);
-    font(d, 23, true); ink(d, C.navy); d.text(String(value), x + 13, y + 43);
-    font(d, 7.5, false); ink(d, C.grey); d.text(clip(d, sub, w - 20), x + 13, y + h - 9);
-    if(delta !== null && delta !== undefined){ font(d, 7.5, true); ink(d, delta > 0 ? C.teal : delta < 0 ? C.amber : C.grey); d.text((delta > 0 ? '+' : delta < 0 ? '-' : '') + Math.abs(delta) + '% vs prev.', x + w - 9, y + 16, {align: 'right'}); }
+    font(d, 7.5, true); ink(d, C.grey); d.text(clip(d, label.toUpperCase(), w - 20), x + 13, y + 15);
+    font(d, 23, true); ink(d, C.navy); d.text(String(value), x + 13, y + 41);
+    font(d, 7.5, false); ink(d, C.grey); d.text(clip(d, sub, w - 20), x + 13, y + h - (hasD ? 21 : 9));
+    if(hasD){ font(d, 7.5, true); ink(d, delta > 0 ? C.teal : delta < 0 ? C.red : C.grey); d.text((delta > 0 ? '+' : delta < 0 ? '-' : '') + Math.abs(delta) + '% vs previous period', x + 13, y + h - 9); }
   }
   function stackedBars(d, x, y, w, h, series, unit){
     var max = 1; series.forEach(function(s){ max = Math.max(max, s.act + s.cond + s.pos + s.other); });
@@ -241,11 +244,11 @@
     var c1 = M + 14, c2 = M + 14 + 200, c3 = M + 14 + 200 + 190;
     font(d, 7.5, true); ink(d, [140, 200, 210]); d.text('PROJECT', c1, 124); d.text('REPORTING PERIOD', c2, 124); d.text('GENERATED', c3, 124);
     font(d, 10.5, true); ink(d, C.white); d.text(wrapLines(d, PROJECT.replace(/\s{2,}/g, ' '), 180, 2), c1, 140); d.text(wrapLines(d, D.p.label, 180, 2), c2, 140); d.text(fmtDate(Date.now()) + ', ' + pad(parts(Date.now()).h) + ':' + pad(parts(Date.now()).mi), c3, 140);
-    font(d, 8, false); ink(d, [190, 205, 220]); d.text(D.days + ' day' + (D.days === 1 ? '' : 's') + '  |  ' + s.tot + ' records', c2, 160); d.text('Source: HSE Observation Dashboard', c3, 160);
-    var y = 186, kw = (CW - 30) / 4, kh = 68;
+    font(d, 8, false); ink(d, [190, 205, 220]); d.text(D.days + ' day' + (D.days === 1 ? '' : 's') + '  |  ' + s.tot + ' records', c2, 160); d.text('Live dashboard data', c3, 160);
+    var y = 186, kw = (CW - 30) / 4, kh = 78;
     kpiCard(d, M, y, kw, kh, 'Total observations', s.tot, (s.tot / D.days).toFixed(1) + ' per day', C.navy, dl(s.tot, ps && ps.tot));
     kpiCard(d, M + (kw + 10), y, kw, kh, 'Closed', s.closed, pct(s.closed, s.tot) + '% of total', C.green, null);
-    kpiCard(d, M + 2 * (kw + 10), y, kw, kh, 'Open', s.open, s.old + ' open > 14 days', s.open ? C.amber : C.green, null);
+    kpiCard(d, M + 2 * (kw + 10), y, kw, kh, 'Open', s.open, s.old + ' open > 14 days', s.open ? C.orange : C.green, null);
     kpiCard(d, M + 3 * (kw + 10), y, kw, kh, 'Closure rate', s.closure + '%', 'closed / total', s.closure >= 90 ? C.green : C.amber, ps ? Math.round(s.closure - ps.closure) : null);
     y += kh + 10;
     kpiCard(d, M, y, kw, kh, 'Positive', s.pos, pct(s.pos, s.tot) + '% of total', C.green, dl(s.pos, ps && ps.pos));
@@ -256,11 +259,12 @@
     y = sectionTitle(d, M, y, CW, 'Observation mix');
     function mixBar(label, parts2){ font(d, 8.5, true); ink(d, C.navy); d.text(label, M, y + 9); var bx = M + 92, bw = CW - 92, tot = parts2.reduce(function(a, p){ return a + p[1]; }, 0) || 1, xx = bx; parts2.forEach(function(p){ if(!p[1]) return; var w2 = bw * p[1] / tot; fill(d, p[2]); d.rect(xx, y, w2, 14, 'F'); if(w2 > 38){ font(d, 7.5, true); ink(d, C.white); d.text(String(p[1]), xx + w2 / 2, y + 10, {align: 'center'}); } xx += w2; }); y += 20; }
     mixBar('By type', [['Unsafe condition', s.cond, C.amber], ['Unsafe act', s.act, C.red], ['Positive', s.pos, C.green], ['Other', s.other, C.grey]]);
-    mixBar('By status', [['Closed', s.closed, C.teal], ['Open', s.open, C.amber]]);
-    legend(d, M + 92, y + 10, [['Unsafe condition', C.amber], ['Unsafe act', C.red], ['Positive', C.green], ['Closed', C.teal], ['Open', C.amber]]);
+    mixBar('By status', [['Closed', s.closed, C.teal], ['Open', s.open, C.orange]]);
+    legend(d, M + 92, y + 10, [['Unsafe condition', C.amber], ['Unsafe act', C.red], ['Positive', C.green], ['Closed', C.teal], ['Open', C.orange]]);
     y += 34;
     y = sectionTitle(d, M, y, CW, 'Executive overview');
-    y = bullets(d, M, y, CW, findings(D), 9.5);
+    y = bullets(d, M, y, CW, findings(D).slice(0, 3), 9.5) + 6;
+    if(D.cats.length){ y = sectionTitle(d, M, y, CW, 'Category snapshot (top 6)'); hbars(d, M, y, CW, 20, D.cats.slice(0, 6), C.navy, 190, s.tot); }
     // ===== page 2: performance
     d.addPage(); pageHeader(d, W, D, 'Observation Performance'); y = 76;
     y = sectionTitle(d, M, y, CW, 'Observation trend (per ' + D.unit + ')');
@@ -270,8 +274,8 @@
     var tp = [['Unsafe condition', s.cond, C.amber], ['Unsafe act', s.act, C.red], ['Positive', s.pos, C.green]]; if(s.other) tp.push(['Other', s.other, C.grey]);
     donut(d, M + 50, yy + 52, 44, tp); font(d, 14, true); ink(d, C.navy); d.text(String(s.tot), M + 50, yy + 55, {align: 'center'});
     tp.forEach(function(p, i){ var y2 = yy + 12 + i * 20; fill(d, p[2]); d.roundedRect(M + 108, y2 - 8, 9, 9, 2, 2, 'F'); font(d, 9, true); ink(d, C.navy); d.text(String(p[1]), M + 122, y2); font(d, 8.5, false); ink(d, C.text); d.text(p[0] + ' (' + pct(p[1], s.tot) + '%)', M + 146, y2); });
-    donut(d, xR + 50, yy + 52, 44, [['Closed', s.closed, C.teal], ['Open', s.open, C.amber]]); font(d, 14, true); ink(d, C.navy); d.text(s.closure + '%', xR + 50, yy + 55, {align: 'center'});
-    [['Closed', s.closed, C.teal], ['Open', s.open, C.amber]].forEach(function(p, i){ var y2 = yy + 22 + i * 22; fill(d, p[2]); d.roundedRect(xR + 108, y2 - 8, 9, 9, 2, 2, 'F'); font(d, 9, true); ink(d, C.navy); d.text(String(p[1]), xR + 122, y2); font(d, 8.5, false); ink(d, C.text); d.text(p[0] + ' (' + pct(p[1], s.tot) + '%)', xR + 146, y2); });
+    donut(d, xR + 50, yy + 52, 44, [['Closed', s.closed, C.teal], ['Open', s.open, C.orange]]); font(d, 14, true); ink(d, C.navy); d.text(s.closure + '%', xR + 50, yy + 55, {align: 'center'});
+    [['Closed', s.closed, C.teal], ['Open', s.open, C.orange]].forEach(function(p, i){ var y2 = yy + 22 + i * 22; fill(d, p[2]); d.roundedRect(xR + 108, y2 - 8, 9, 9, 2, 2, 'F'); font(d, 9, true); ink(d, C.navy); d.text(String(p[1]), xR + 122, y2); font(d, 8.5, false); ink(d, C.text); d.text(p[0] + ' (' + pct(p[1], s.tot) + '%)', xR + 146, y2); });
     y = yy + 118;
     y = sectionTitle(d, M, y, CW, 'Positive vs negative observations');
     var neg = s.act + s.cond + s.other; var bw0 = CW; fill(d, C.green); d.rect(M, y, bw0 * s.pos / (s.tot || 1), 16, 'F'); fill(d, C.red); d.rect(M + bw0 * s.pos / (s.tot || 1), y, bw0 * neg / (s.tot || 1), 16, 'F');
@@ -279,21 +283,27 @@
     y += 36;
     y = sectionTitle(d, M, y, CW, 'Category analysis');
     var topC = D.catRows.slice(0, 9), cmax = Math.max.apply(null, topC.map(function(c){ return c.tot; }).concat([1])), bwid = CW - 270;
-    legend(d, M + 190, y - 2, [['Closed', C.teal], ['Open', C.amber]]);
-    topC.forEach(function(c, i){ var y2 = y + 6 + i * 22; font(d, 8.5, false); ink(d, C.text); d.text(clip(d, c.name, 178), M, y2 + 11); var cw2 = bwid * c.closed / cmax, ow = bwid * c.open / cmax; fill(d, C.teal); d.rect(M + 190, y2 + 2, cw2, 13, 'F'); fill(d, C.amber); d.rect(M + 190 + cw2, y2 + 2, ow, 13, 'F'); font(d, 8, true); ink(d, C.navy); d.text(c.tot + ' (' + pct(c.tot, s.tot) + '%)', M + 196 + cw2 + ow, y2 + 12); });
+    legend(d, M + 190, y - 2, [['Closed', C.teal], ['Open', C.orange]]);
+    topC.forEach(function(c, i){ var y2 = y + 6 + i * 22; font(d, 8.5, false); ink(d, C.text); d.text(clip(d, c.name, 178), M, y2 + 11); var cw2 = bwid * c.closed / cmax, ow = bwid * c.open / cmax; fill(d, C.teal); d.rect(M + 190, y2 + 2, cw2, 13, 'F'); fill(d, C.orange); d.rect(M + 190 + cw2, y2 + 2, ow, 13, 'F'); font(d, 8, true); ink(d, C.navy); d.text(c.tot + ' (' + pct(c.tot, s.tot) + '%)', M + 196 + cw2 + ow, y2 + 12); });
     // ===== page 3: participation
     d.addPage(); pageHeader(d, W, D, 'Reporting Participation'); y = 76;
     var colW = (CW - 24) / 2;
+    var wk = (D.groups.filter(function(g){ return g[0] === 'Workers'; })[0] || ['', 0])[1], t5 = D.obs.slice(0, 5).reduce(function(a, o){ return a + o[1]; }, 0), k4 = (CW - 30) / 4;
+    kpiCard(d, M, y, k4, 56, 'Active observers', D.obs.length, 'reported in this period', C.navy, null);
+    kpiCard(d, M + (k4 + 10), y, k4, 56, 'Average per observer', D.obs.length ? (s.tot / D.obs.length).toFixed(1) : '0', 'observations each', C.teal, null);
+    kpiCard(d, M + 2 * (k4 + 10), y, k4, 56, 'Top 5 reporters', pct(t5, s.tot) + '%', 'share of all reports', C.navy, null);
+    kpiCard(d, M + 3 * (k4 + 10), y, k4, 56, 'Raised by workers', pct(wk, s.tot) + '%', wk + ' observations', C.green, null);
+    y += 74;
     sectionTitle(d, M, y, colW, 'Top reporters'); sectionTitle(d, xR, y, colW, 'Reporting distribution');
-    hbars(d, M, y + 22, colW, 20, D.obs.slice(0, 10), C.navy, 112, 0);
+    hbars(d, M, y + 22, colW, 22, D.obs.slice(0, 12), C.navy, 112, 0);
     var gcol = {'HSE team': C.navy, 'Site supervision': C.teal, 'Workers': C.green};
     ['HSE team', 'Site supervision', 'Workers'].forEach(function(g, i){ var c = (D.groups.filter(function(x){ return x[0] === g; })[0] || [g, 0])[1], y2 = y + 26 + i * 44; fill(d, C.light); d.roundedRect(xR, y2, colW, 38, 5, 5, 'F'); fill(d, gcol[g]); d.roundedRect(xR, y2, 4, 38, 2, 2, 'F'); font(d, 10, true); ink(d, C.navy); d.text(g, xR + 14, y2 + 16); font(d, 8, false); ink(d, C.grey); d.text(pct(c, s.tot) + '% of observations', xR + 14, y2 + 29); font(d, 18, true); ink(d, gcol[g]); d.text(String(c), xR + colW - 12, y2 + 25, {align: 'right'}); });
     font(d, 8, false); ink(d, C.text); d.text(D.obs.length + ' different observers reported in this period.', xR, y + 26 + 3 * 44 + 8);
     font(d, 7, false); ink(d, C.grey); d.text('Workers = worker, firewatch, helper, operator, flagman, rigger, drivers. Site supervision = supervisor/engineer, foreman, permit receiver.', xR, y + 26 + 3 * 44 + 20, {maxWidth: colW});
-    y += 22 + 200 + 24;
-    sectionTitle(d, M, y, colW, 'Location-wise reporting (top 10)'); sectionTitle(d, xR, y, colW, 'Observation hotspots (unsafe findings)');
-    hbars(d, M, y + 22, colW, 20, D.locs.slice(0, 10), C.teal, 112, 0);
-    hbars(d, xR, y + 22, colW, 20, D.hot.slice(0, 10).map(function(h){ return [h[0], h[1]]; }), C.red, 112, 0, function(it){ var o = D.hot.filter(function(h){ return h[0] === it[0]; })[0]; return o && o[2] ? '[' + o[2] + ' open]' : ''; });
+    y += 22 + 264 + 24;
+    sectionTitle(d, M, y, colW, 'Location-wise reporting (top 12)'); sectionTitle(d, xR, y, colW, 'Observation hotspots (unsafe findings)');
+    hbars(d, M, y + 22, colW, 22, D.locs.slice(0, 12), C.teal, 112, 0);
+    hbars(d, xR, y + 22, colW, 22, D.hot.slice(0, 12).map(function(h){ return [h[0], h[1]]; }), C.red, 112, 0, function(it){ var o = D.hot.filter(function(h){ return h[0] === it[0]; })[0]; return o && o[2] ? '[' + o[2] + ' open]' : ''; });
     // ===== page 4: risk & management
     d.addPage(); pageHeader(d, W, D, 'Risk and Management Analysis'); y = 76;
     sectionTitle(d, M, y, colW, 'Severity distribution'); sectionTitle(d, xR, y, colW, 'Closure by category');
@@ -301,7 +311,7 @@
     sv.forEach(function(v, i){ var y2 = y + 24 + i * 22, bw = Math.max(2, (colW - 112) * v[1] / smax); font(d, 8.5, false); ink(d, C.text); d.text(v[0], M, y2 + 11); fill(d, C.light); d.roundedRect(M + 64, y2 + 2, colW - 112, 13, 2, 2, 'F'); fill(d, v[2]); d.roundedRect(M + 64, y2 + 2, bw, 13, 2, 2, 'F'); font(d, 8, true); ink(d, C.navy); d.text(String(v[1]), M + 64 + bw + 4, y2 + 12); });
     D.catRows.slice(0, 6).forEach(function(c, i){ var y2 = y + 24 + i * 22; font(d, 8, false); ink(d, C.text); d.text(clip(d, c.name, 108), xR, y2 + 11); fill(d, C.light); d.roundedRect(xR + 112, y2 + 2, colW - 160, 13, 2, 2, 'F'); fill(d, c.closure >= 90 ? C.green : c.closure >= 75 ? C.amber : C.red); d.roundedRect(xR + 112, y2 + 2, Math.max(2, (colW - 160) * c.closure / 100), 13, 2, 2, 'F'); font(d, 8, true); ink(d, C.navy); d.text(c.closure + '%', xR + colW, y2 + 12, {align: 'right'}); });
     y += 24 + 6 * 22 + 14;
-    y = sectionTitle(d, M, y, CW, 'Key findings'); y = bullets(d, M, y, CW, findings(D), 9) + 4;
+    y = sectionTitle(d, M, y, CW, 'Key findings'); y = bullets(d, M, y, CW, findings(D).slice(3), 9) + 4;
     y = sectionTitle(d, M, y, CW, ps ? 'Category trend vs previous period' : 'Most repeated categories');
     var body = D.cats.slice(0, 6).map(function(c){ var p0 = D.prevCats[c[0]] || 0, ch = ps ? (c[1] - p0) : null; return [pt(c[0]), c[1], pct(c[1], s.tot) + '%'].concat(ps ? [p0, (ch > 0 ? '+' : '') + ch] : []); });
     d.autoTable({startY: y, margin: {left: M, right: M, top: 70, bottom: 50}, head: [['Category', 'Observations', 'Share'].concat(ps ? ['Previous', 'Change'] : [])], body: body, theme: 'plain', styles: {font: 'helvetica', fontSize: 8.5, cellPadding: 4, textColor: C.text}, headStyles: {fillColor: C.navy, textColor: 255, fontStyle: 'bold'}, alternateRowStyles: {fillColor: C.light}, columnStyles: {0: {cellWidth: ps ? 240 : 300}}});
@@ -317,18 +327,18 @@
       d.autoTable({startY: y, margin: {left: M, right: M, top: 70, bottom: 50}, head: [['Date', 'Location', 'Category', 'Observation', 'Sev.']], body: D.highOpen.map(function(r){ return [fmtDate(ts(r)), pt(r.location || '-'), pt(r.category || '-'), pt(r.what), sevNum(r)]; }), theme: 'plain', styles: {font: 'helvetica', fontSize: 7.5, cellPadding: 3, textColor: C.text, overflow: 'linebreak', valign: 'top'}, headStyles: {fillColor: C.navy, textColor: 255, fontStyle: 'bold'}, alternateRowStyles: {fillColor: C.light}, columnStyles: {0: {cellWidth: 50}, 1: {cellWidth: 72}, 2: {cellWidth: 90}, 3: {cellWidth: 'auto'}, 4: {cellWidth: 26, halign: 'center'}}, showHead: 'everyPage', rowPageBreak: 'avoid', didDrawPage: function(){ pageHeader(d, W, D, 'Risk and Management Analysis'); }});
     }
     // ===== open register
-    d.addPage(); pageHeader(d, W, D, 'Open Observation Register'); y = 76;
+    d.addPage(); pageHeader(d, W, D, 'Observation Registers'); y = 76;
     y = sectionTitle(d, M, y, CW, 'Complete open observation register (' + D.openRows.length + ')');
     if(!D.openRows.length){ font(d, 10, false); ink(d, C.green); d.text('No open observations in this period. All observations are closed.', M, y + 10); y += 30; }
-    else d.autoTable({startY: y, margin: {left: M, right: M, top: 70, bottom: 50}, head: [['#', 'Date', 'Location', 'Category', 'Observation', 'Age']], body: D.openRows.map(function(r){ var age = Math.max(0, Math.round((D.p.to - ts(r)) / DAY)); return [r._no, fmtDate(ts(r)), pt(r.location || '-'), pt(r.category || '-'), pt(r.what), age + ' d']; }), theme: 'plain', styles: {font: 'helvetica', fontSize: 7.5, cellPadding: 3, textColor: C.text, overflow: 'linebreak', valign: 'top'}, headStyles: {fillColor: C.navy, textColor: 255, fontStyle: 'bold'}, alternateRowStyles: {fillColor: C.light}, columnStyles: {0: {cellWidth: 26}, 1: {cellWidth: 50}, 2: {cellWidth: 72}, 3: {cellWidth: 90}, 4: {cellWidth: 'auto'}, 5: {cellWidth: 30, halign: 'right'}}, showHead: 'everyPage', rowPageBreak: 'avoid', didDrawPage: function(){ pageHeader(d, W, D, 'Open Observation Register'); }});
+    else d.autoTable({startY: y, margin: {left: M, right: M, top: 70, bottom: 50}, head: [['#', 'Date', 'Location', 'Category', 'Observation', 'Age']], body: D.openRows.map(function(r){ var age = Math.max(0, Math.round((D.p.to - ts(r)) / DAY)); return [r._no, fmtDate(ts(r)), pt(r.location || '-'), pt(r.category || '-'), pt(r.what), age + ' d']; }), theme: 'plain', styles: {font: 'helvetica', fontSize: 7.5, cellPadding: 3, textColor: C.text, overflow: 'linebreak', valign: 'top'}, headStyles: {fillColor: C.navy, textColor: 255, fontStyle: 'bold'}, alternateRowStyles: {fillColor: C.light}, columnStyles: {0: {cellWidth: 26}, 1: {cellWidth: 50}, 2: {cellWidth: 72}, 3: {cellWidth: 90}, 4: {cellWidth: 'auto'}, 5: {cellWidth: 30, halign: 'right'}}, showHead: 'everyPage', rowPageBreak: 'avoid', didDrawPage: function(){ pageHeader(d, W, D, 'Observation Registers'); }});
     y = d.lastAutoTable ? d.lastAutoTable.finalY + 24 : y;
     // ===== positive summary
-    if(y > H - 230){ d.addPage(); pageHeader(d, W, D, 'Positive Observations'); y = 76; }
+    if(y > H - 230){ d.addPage(); pageHeader(d, W, D, 'Observation Registers'); y = 76; }
     y = sectionTitle(d, M, y, CW, 'Positive observations summary (' + D.posRows.length + ')');
     if(!D.posRows.length){ font(d, 9.5, false); ink(d, C.grey); d.text('No positive observations in this period.', M, y + 10); }
     else {
       var pc = countBy(D.posRows, function(r){ return r.category || 'Uncategorised'; }), pl = countBy(D.posRows, function(r){ return D.locName(r); });
-      d.autoTable({startY: y, margin: {left: M, right: M, top: 70, bottom: 50}, head: [['Category', 'Positive observations', 'Share']], body: pc.map(function(c){ return [pt(c[0]), c[1], pct(c[1], D.posRows.length) + '%']; }), theme: 'plain', styles: {font: 'helvetica', fontSize: 8.5, cellPadding: 3.5, textColor: C.text}, headStyles: {fillColor: C.green, textColor: 255, fontStyle: 'bold'}, alternateRowStyles: {fillColor: [236, 247, 240]}, columnStyles: {0: {cellWidth: 280}}, didDrawPage: function(){ pageHeader(d, W, D, 'Positive Observations'); }});
+      d.autoTable({startY: y, margin: {left: M, right: M, top: 70, bottom: 50}, head: [['Category', 'Positive observations', 'Share']], body: pc.map(function(c){ return [pt(c[0]), c[1], pct(c[1], D.posRows.length) + '%']; }), theme: 'plain', styles: {font: 'helvetica', fontSize: 8.5, cellPadding: 3.5, textColor: C.text}, headStyles: {fillColor: C.green, textColor: 255, fontStyle: 'bold'}, alternateRowStyles: {fillColor: [236, 247, 240]}, columnStyles: {0: {cellWidth: 280}}, didDrawPage: function(){ pageHeader(d, W, D, 'Observation Registers'); }});
       font(d, 8.5, false); ink(d, C.grey); d.text('Positive observations by location: ' + pl.slice(0, 5).map(function(l){ return pt(l[0]) + ' (' + l[1] + ')'; }).join(', ') + '. The full list is in the Detailed Report and the Excel register.', M, d.lastAutoTable.finalY + 16, {maxWidth: CW});
     }
     var N = d.getNumberOfPages(); for(var i = 1; i <= N; i++){ d.setPage(i); pageFooter(d, W, H, i, N, TAG); }
@@ -344,7 +354,7 @@
     logoImg(d, M, 22, 60); font(d, 8.5, true); ink(d, C.grey); d.text('BIN QURAYA COMPANY LTD. (BQCL)', W - M, 34, {align: 'right'}); font(d, 22, true); ink(d, C.navy); d.text('DETAILED HSE OBSERVATION REPORT', W - M, 58, {align: 'right'}); font(d, 11, false); ink(d, C.teal); d.text('Complete observation register', W - M, 76, {align: 'right'});
     stroke(d, C.navy); d.setLineWidth(1.6); d.line(M, 94, W - M, 94); fill(d, C.teal); d.rect(M, 92.6, 70, 3.4, 'F');
     fill(d, C.navy); d.roundedRect(M, 106, CW, 50, 5, 5, 'F'); var c1 = M + 14, c2 = M + 270, c3 = M + 560; font(d, 7.5, true); ink(d, [140, 200, 210]); d.text('PROJECT', c1, 122); d.text('REPORTING PERIOD', c2, 122); d.text('GENERATED', c3, 122); font(d, 10.5, true); ink(d, C.white); d.text(PROJECT.replace(/\s{2,}/g, ' '), c1, 140); d.text(pt(D.p.label), c2, 140); d.text(fmtDate(Date.now()), c3, 140);
-    var y = 176, kw = (CW - 50) / 6, k2 = [['Total records', s.tot, C.navy], ['Closed', s.closed, C.green], ['Open', s.open, C.amber], ['Positive', s.pos, C.green], ['Unsafe acts', s.act, C.red], ['Unsafe conditions', s.cond, C.amber]];
+    var y = 176, kw = (CW - 50) / 6, k2 = [['Total records', s.tot, C.navy], ['Closed', s.closed, C.green], ['Open', s.open, C.orange], ['Positive', s.pos, C.green], ['Unsafe acts', s.act, C.red], ['Unsafe conditions', s.cond, C.amber]];
     k2.forEach(function(k, i){ var x = M + i * (kw + 10); fill(d, C.light); d.roundedRect(x, y, kw, 52, 5, 5, 'F'); fill(d, k[2]); d.roundedRect(x, y, 4, 52, 2, 2, 'F'); font(d, 7.5, true); ink(d, C.grey); d.text(k[0].toUpperCase(), x + 12, y + 15); font(d, 20, true); ink(d, C.navy); d.text(String(k[1]), x + 12, y + 41); });
     y += 74; y = sectionTitle(d, M, y, CW, 'Record count check');
     font(d, 9, false); ink(d, C.text);
