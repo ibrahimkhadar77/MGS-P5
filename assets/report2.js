@@ -45,6 +45,7 @@
     PERIOD = p; window.__period = p; paintChips();
     try{ renderAll(); }catch(e){}
   }
+  if(typeof window.renderAll === 'function'){ var origRender = window.renderAll; window.renderAll = function(){ var r = origRender.apply(this, arguments); try{ paintChips(); }catch(e){} return r; }; }
   var origGet = window.getFilteredRows;
   if(typeof origGet === 'function'){
     window.getFilteredRows = function(){ var rows = origGet.apply(this, arguments); return PERIOD ? rows.filter(function(r){ return inRange(r, PERIOD); }) : rows; };
@@ -55,7 +56,7 @@
   function paintChips(){
     var bar = document.getElementById('rptBar'); if(!bar) return;
     Array.prototype.forEach.call(bar.querySelectorAll('[data-p]'), function(b){ b.classList.toggle('on', (PERIOD ? PERIOD.key : 'all') === b.getAttribute('data-p')); });
-    var lbl = bar.querySelector('.p-label'); if(lbl) lbl.textContent = PERIOD ? PERIOD.label : 'All data';
+    var lbl = bar.querySelector('.p-label'); if(lbl) lbl.textContent = (PERIOD ? PERIOD.label : 'All data') + (curWho() ? '  |  Observer: ' + curWho() : '  |  All observers');
   }
   function buildUI(){
     if(document.getElementById('rptBar')) return;
@@ -103,11 +104,16 @@
     rows.forEach(function(r){ var op = isOpen(r); if(op) o.open++; if(isPos(r)) o.pos++; else if(isAct(r)) o.act++; else if(isCond(r)) o.cond++; var s = sevNum(r); if(s !== null && s >= 4) o.high++; if(op && endTs - ts(r) > 14 * DAY) o.old++; });
     o.closed = o.tot - o.open; o.other = o.tot - o.pos - o.act - o.cond; o.closure = pct(o.closed, o.tot); return o;
   }
+  function curWho(){ try{ return (typeof FILTERS !== 'undefined' && FILTERS.observer && FILTERS.observer !== 'All') ? FILTERS.observer : null; }catch(e){ return null; } }
+  function whoTxt(D){ return D.who ? '   |   Observer: ' + D.who : ''; }
   function buildData(){
-    var withDate = ALL_ROWS.filter(function(r){ return ts(r) !== null; });
+    var WHO = curWho();
+    var allRows = ALL_ROWS, everyone = ALL_ROWS.filter(function(r){ return ts(r) !== null; });
+    var ALL_ROWS_X = WHO ? ALL_ROWS.filter(function(r){ return r.observer === WHO; }) : ALL_ROWS;
+    var withDate = ALL_ROWS_X.filter(function(r){ return ts(r) !== null; });
     var minT = Math.min.apply(null, withDate.map(ts)), maxT = Math.max.apply(null, withDate.map(ts)), nowT = Date.now();
     var p = PERIOD ? {from: PERIOD.from, to: PERIOD.to, label: PERIOD.label} : {from: minT, to: Math.min(nowT, maxT), label: 'All data (' + fmtDate(minT) + ' - ' + fmtDate(Math.min(nowT, maxT)) + ')'};
-    var rows = ALL_ROWS.filter(function(r){ return PERIOD ? inRange(r, p) : true; }).slice().sort(function(a, b){ return (ts(a) === null ? 0 : ts(a)) - (ts(b) === null ? 0 : ts(b)); });
+    var rows = ALL_ROWS_X.filter(function(r){ return PERIOD ? inRange(r, p) : true; }).slice().sort(function(a, b){ return (ts(a) === null ? 0 : ts(a)) - (ts(b) === null ? 0 : ts(b)); });
     var inPeriod = rows.filter(function(r){ return ts(r) !== null; });
     rows.forEach(function(r, i){ r._no = i + 1; });
     var span = p.to - p.from, prev = null;
@@ -132,7 +138,9 @@
     rows.forEach(function(r){ var v = sevNum(r); if(v === null || isNaN(v)) sev.NA++; else sev[Math.min(5, Math.max(1, Math.round(v)))]++; });
     var openRows = rows.filter(isOpen), posRows = rows.filter(isPos);
     var highOpen = rows.filter(function(r){ var v = sevNum(r); return isOpen(r) && v !== null && v >= 4; }).sort(function(a, b){ return ts(a) - ts(b); });
-    return {p: p, rows: rows, s: s, ps: ps, unit: unit, series: series, cats: cats, catRows: catRows, prevCats: prevCats, locs: locs, hot: hot, obs: obs, groups: groups, sev: sev, openRows: openRows, posRows: posRows, highOpen: highOpen, days: days, locName: locName};
+    var rank = null; if(WHO){ var pc = {}; everyone.forEach(function(r){ if(!PERIOD || inRange(r, p)){ if(r.observer && r.observer !== 'Unknown') pc[r.observer] = (pc[r.observer] || 0) + 1; } }); var mine = pc[WHO] || 0, names = Object.keys(pc); rank = {pos: 1 + names.filter(function(k){ return pc[k] > mine; }).length, of: names.length}; }
+    var desig = countBy(rows, function(r){ return r.designation; }); 
+    return {who: WHO, rank: rank, desig: desig.length ? desig[0][0] : '', p: p, rows: rows, s: s, ps: ps, unit: unit, series: series, cats: cats, catRows: catRows, prevCats: prevCats, locs: locs, hot: hot, obs: obs, groups: groups, sev: sev, openRows: openRows, posRows: posRows, highOpen: highOpen, days: days, locName: locName};
   }
   function reconcile(D){
     var s = D.s, n = D.rows.length, ids = {}, dup = 0;
@@ -177,7 +185,7 @@
     var pn = d.internal.getCurrentPageInfo().pageNumber; d.__hdr = d.__hdr || {}; if(d.__hdr[pn]) return; d.__hdr[pn] = 1;
     var h = 30, w = logoImg(d, 40, 16, h);
     font(d, 11, true); ink(d, C.navy); d.text(title, W - 40, 28, {align: 'right'});
-    font(d, 8, false); ink(d, C.grey); d.text(pt(D.p.label), W - 40, 40, {align: 'right'});
+    font(d, 8, false); ink(d, C.grey); d.text(pt(D.p.label + whoTxt(D)), W - 40, 40, {align: 'right'});
     stroke(d, C.navy); d.setLineWidth(1.2); d.line(40, 54, W - 40, 54); fill(d, C.teal); d.rect(40, 53, 60, 3, 'F');
   }
   function pageFooter(d, W, H, n, N, tag){
@@ -229,16 +237,45 @@
     return o;
   }
 
+  // ---------- Personal observer summary page ----------
+  function obsPage(d, W, H, M, CW, D){
+    var s = D.s, xR = M + (CW - 24) / 2 + 24, colW = (CW - 24) / 2;
+    logoImg(d, M, 22, 58);
+    font(d, 8.5, true); ink(d, C.grey); d.text('BIN QURAYA COMPANY LTD. (BQCL)', W - M, 34, {align: 'right'});
+    font(d, 21, true); ink(d, C.navy); d.text('OBSERVER SUMMARY', W - M, 58, {align: 'right'});
+    font(d, 11, false); ink(d, C.teal); d.text('Personal HSE observation record', W - M, 76, {align: 'right'});
+    stroke(d, C.navy); d.setLineWidth(1.6); d.line(M, 92, W - M, 92); fill(d, C.teal); d.rect(M, 90.6, 70, 3.4, 'F');
+    fill(d, C.navy); d.roundedRect(M, 106, CW, 74, 5, 5, 'F');
+    font(d, 7.5, true); ink(d, [140, 200, 210]); d.text('OBSERVER', M + 16, 124);
+    font(d, 22, true); ink(d, C.white); d.text(clip(d, D.who, CW - 32), M + 16, 150);
+    font(d, 9, false); ink(d, [190, 205, 220]); d.text(clip(d, (D.desig ? pt(D.desig) + '   |   ' : '') + pt(D.p.label) + '   |   ' + PROJECT.replace(/\s{2,}/g, ' '), CW - 32), M + 16, 168);
+    var y = 200, kw = (CW - 20) / 3, kh = 64;
+    var k = [['Observations raised', s.tot, D.days ? (s.tot / D.days).toFixed(2) + ' per day' : '', C.navy], ['Positive observations', s.pos, pct(s.pos, s.tot) + '% of own reports', C.green], ['Unsafe acts', s.act, pct(s.act, s.tot) + '% of own reports', C.red], ['Unsafe conditions', s.cond, pct(s.cond, s.tot) + '% of own reports', C.amber], ['Closure rate', s.closure + '%', s.closed + ' closed, ' + s.open + ' open', s.closure >= 90 ? C.green : C.orange], ['Ranking by volume', D.rank ? '#' + D.rank.pos : '-', D.rank ? 'of ' + D.rank.of + ' active observers' : '', C.teal]];
+    k.forEach(function(c, i){ kpiCard(d, M + (i % 3) * (kw + 10), y + Math.floor(i / 3) * (kh + 10), kw, kh, c[0], c[1], c[2], c[3], null); });
+    y += 2 * kh + 10 + 28;
+    sectionTitle(d, M, y, colW, 'Top locations'); sectionTitle(d, xR, y, colW, 'Top categories');
+    hbars(d, M, y + 22, colW, 22, D.locs.slice(0, 6), C.teal, 112, s.tot);
+    hbars(d, xR, y + 22, colW, 22, D.cats.slice(0, 6), C.navy, 112, s.tot);
+    y += 22 + 6 * 22 + 24;
+    y = sectionTitle(d, M, y, CW, 'Observations over time');
+    stackedBars(d, M, y + 4, CW, 120, D.series, D.unit); y += 120 + 30; legend(d, M + 28, y, [['Unsafe condition', C.amber], ['Unsafe act', C.red], ['Positive', C.green]]);
+    y += 40;
+    fill(d, C.light); d.roundedRect(M, y, CW, 46, 5, 5, 'F'); fill(d, C.teal); d.roundedRect(M, y, 4, 46, 2, 2, 'F');
+    font(d, 10, true); ink(d, C.navy); d.text('Thank you for your contribution to a safer worksite.', M + 16, y + 20);
+    font(d, 8, false); ink(d, C.grey); d.text('Figures cover observations recorded under this name in the HSE Observation Dashboard for the selected period.', M + 16, y + 35);
+  }
+
   // ---------- Executive PDF ----------
   function execPdf(D){
     var jsPDF = window.jspdf.jsPDF, d = new jsPDF({unit: 'pt', format: 'a4'}), W = 595.28, H = 841.89, M = 40, CW = W - 2 * M, s = D.s, ps = D.ps;
     function dl(c, p){ return ps && p ? Math.round((c - p) * 100 / p) : null; }
     var TAG = 'Executive HSE Summary';
+    if(D.who){ obsPage(d, W, H, M, CW, D); d.addPage(); }
     // ===== page 1: cover + summary
     var lw = logoImg(d, M, 22, 58);
     font(d, 8.5, true); ink(d, C.grey); d.text('BIN QURAYA COMPANY LTD. (BQCL)', W - M, 34, {align: 'right'});
     font(d, 21, true); ink(d, C.navy); d.text('HSE OBSERVATION REPORT', W - M, 58, {align: 'right'});
-    font(d, 11, false); ink(d, C.teal); d.text('Executive Summary', W - M, 76, {align: 'right'});
+    font(d, 11, false); ink(d, C.teal); d.text(D.who ? 'Executive Summary - ' + pt(D.who) : 'Executive Summary', W - M, 76, {align: 'right'});
     stroke(d, C.navy); d.setLineWidth(1.6); d.line(M, 92, W - M, 92); fill(d, C.teal); d.rect(M, 90.6, 70, 3.4, 'F');
     fill(d, C.navy); d.roundedRect(M, 106, CW, 62, 5, 5, 'F');
     var c1 = M + 14, c2 = M + 14 + 200, c3 = M + 14 + 200 + 190;
@@ -286,8 +323,9 @@
     legend(d, M + 190, y - 2, [['Closed', C.teal], ['Open', C.orange]]);
     topC.forEach(function(c, i){ var y2 = y + 6 + i * 22; font(d, 8.5, false); ink(d, C.text); d.text(clip(d, c.name, 178), M, y2 + 11); var cw2 = bwid * c.closed / cmax, ow = bwid * c.open / cmax; fill(d, C.teal); d.rect(M + 190, y2 + 2, cw2, 13, 'F'); fill(d, C.orange); d.rect(M + 190 + cw2, y2 + 2, ow, 13, 'F'); font(d, 8, true); ink(d, C.navy); d.text(c.tot + ' (' + pct(c.tot, s.tot) + '%)', M + 196 + cw2 + ow, y2 + 12); });
     // ===== page 3: participation
-    d.addPage(); pageHeader(d, W, D, 'Reporting Participation'); y = 76;
+    d.addPage(); pageHeader(d, W, D, D.who ? 'Locations and Hotspots' : 'Reporting Participation'); y = 76;
     var colW = (CW - 24) / 2;
+    if(!D.who){
     var wk = (D.groups.filter(function(g){ return g[0] === 'Workers'; })[0] || ['', 0])[1], t5 = D.obs.slice(0, 5).reduce(function(a, o){ return a + o[1]; }, 0), k4 = (CW - 30) / 4;
     kpiCard(d, M, y, k4, 56, 'Active observers', D.obs.length, 'reported in this period', C.navy, null);
     kpiCard(d, M + (k4 + 10), y, k4, 56, 'Average per observer', D.obs.length ? (s.tot / D.obs.length).toFixed(1) : '0', 'observations each', C.teal, null);
@@ -300,7 +338,8 @@
     ['HSE team', 'Site supervision', 'Workers'].forEach(function(g, i){ var c = (D.groups.filter(function(x){ return x[0] === g; })[0] || [g, 0])[1], y2 = y + 26 + i * 44; fill(d, C.light); d.roundedRect(xR, y2, colW, 38, 5, 5, 'F'); fill(d, gcol[g]); d.roundedRect(xR, y2, 4, 38, 2, 2, 'F'); font(d, 10, true); ink(d, C.navy); d.text(g, xR + 14, y2 + 16); font(d, 8, false); ink(d, C.grey); d.text(pct(c, s.tot) + '% of observations', xR + 14, y2 + 29); font(d, 18, true); ink(d, gcol[g]); d.text(String(c), xR + colW - 12, y2 + 25, {align: 'right'}); });
     font(d, 8, false); ink(d, C.text); d.text(D.obs.length + ' different observers reported in this period.', xR, y + 26 + 3 * 44 + 8);
     font(d, 7, false); ink(d, C.grey); d.text('Workers = worker, firewatch, helper, operator, flagman, rigger, drivers. Site supervision = supervisor/engineer, foreman, permit receiver.', xR, y + 26 + 3 * 44 + 20, {maxWidth: colW});
-    y += 22 + 264 + 24;
+    }
+    if(!D.who) y += 22 + 264 + 24;
     sectionTitle(d, M, y, colW, 'Location-wise reporting (top 12)'); sectionTitle(d, xR, y, colW, 'Observation hotspots (unsafe findings)');
     hbars(d, M, y + 22, colW, 22, D.locs.slice(0, 12), C.teal, 112, 0);
     hbars(d, xR, y + 22, colW, 22, D.hot.slice(0, 12).map(function(h){ return [h[0], h[1]]; }), C.red, 112, 0, function(it){ var o = D.hot.filter(function(h){ return h[0] === it[0]; })[0]; return o && o[2] ? '[' + o[2] + ' open]' : ''; });
@@ -349,9 +388,9 @@
   function detailPdf(D){
     var jsPDF = window.jspdf.jsPDF, d = new jsPDF({unit: 'pt', format: 'a4', orientation: 'landscape'}), W = 841.89, H = 595.28, M = 30, CW = W - 2 * M, s = D.s, rc = reconcile(D);
     var TAG = 'Detailed Observation Report';
-    function hdr(){ var w = logoImg(d, M, 14, 30); font(d, 11, true); ink(d, C.navy); d.text('Detailed HSE Observation Report', W - M, 26, {align: 'right'}); font(d, 8, false); ink(d, C.grey); d.text(pt(D.p.label) + '  |  ' + D.rows.length + ' records', W - M, 38, {align: 'right'}); stroke(d, C.navy); d.setLineWidth(1.2); d.line(M, 52, W - M, 52); fill(d, C.teal); d.rect(M, 51, 60, 3, 'F'); }
+    function hdr(){ var w = logoImg(d, M, 14, 30); font(d, 11, true); ink(d, C.navy); d.text('Detailed HSE Observation Report', W - M, 26, {align: 'right'}); font(d, 8, false); ink(d, C.grey); d.text(pt(D.p.label + whoTxt(D)) + '  |  ' + D.rows.length + ' records', W - M, 38, {align: 'right'}); stroke(d, C.navy); d.setLineWidth(1.2); d.line(M, 52, W - M, 52); fill(d, C.teal); d.rect(M, 51, 60, 3, 'F'); }
     // cover / summary
-    logoImg(d, M, 22, 60); font(d, 8.5, true); ink(d, C.grey); d.text('BIN QURAYA COMPANY LTD. (BQCL)', W - M, 34, {align: 'right'}); font(d, 22, true); ink(d, C.navy); d.text('DETAILED HSE OBSERVATION REPORT', W - M, 58, {align: 'right'}); font(d, 11, false); ink(d, C.teal); d.text('Complete observation register', W - M, 76, {align: 'right'});
+    logoImg(d, M, 22, 60); font(d, 8.5, true); ink(d, C.grey); d.text('BIN QURAYA COMPANY LTD. (BQCL)', W - M, 34, {align: 'right'}); font(d, 22, true); ink(d, C.navy); d.text('DETAILED HSE OBSERVATION REPORT', W - M, 58, {align: 'right'}); font(d, 11, false); ink(d, C.teal); d.text(D.who ? 'Observer register - ' + pt(D.who) : 'Complete observation register', W - M, 76, {align: 'right'});
     stroke(d, C.navy); d.setLineWidth(1.6); d.line(M, 94, W - M, 94); fill(d, C.teal); d.rect(M, 92.6, 70, 3.4, 'F');
     fill(d, C.navy); d.roundedRect(M, 106, CW, 50, 5, 5, 'F'); var c1 = M + 14, c2 = M + 270, c3 = M + 560; font(d, 7.5, true); ink(d, [140, 200, 210]); d.text('PROJECT', c1, 122); d.text('REPORTING PERIOD', c2, 122); d.text('GENERATED', c3, 122); font(d, 10.5, true); ink(d, C.white); d.text(PROJECT.replace(/\s{2,}/g, ' '), c1, 140); d.text(pt(D.p.label), c2, 140); d.text(fmtDate(Date.now()), c3, 140);
     var y = 176, kw = (CW - 50) / 6, k2 = [['Total records', s.tot, C.navy], ['Closed', s.closed, C.green], ['Open', s.open, C.orange], ['Positive', s.pos, C.green], ['Unsafe acts', s.act, C.red], ['Unsafe conditions', s.cond, C.amber]];
@@ -400,7 +439,7 @@
     function register(name, title, rows, tab){
       var ws = wb.addWorksheet(name, {properties: {tabColor: {argb: tab || NAVY}}, views: [{state: 'frozen', ySplit: 6, showGridLines: false}]});
       COLS.forEach(function(c, i){ ws.getColumn(i + 1).width = c[1]; });
-      banner(ws, title, rows.length + ' record' + (rows.length === 1 ? '' : 's') + '   |   Generated ' + fmtDate(Date.now()), COLS.length);
+      banner(ws, title, rows.length + ' record' + (rows.length === 1 ? '' : 's') + (D.who ? '   |   Observer: ' + D.who : '') + '   |   Generated ' + fmtDate(Date.now()), COLS.length);
       var hr = ws.getRow(6); hr.height = 24; COLS.forEach(function(c, i){ var cell = hr.getCell(i + 1); cell.value = c[0]; cell.font = {name: 'Calibri', size: 10, bold: true, color: {argb: 'FFFFFFFF'}}; cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: NAVY}}; cell.alignment = {vertical: 'middle', horizontal: 'left', wrapText: true}; cell.border = {bottom: {style: 'medium', color: {argb: TEAL}}}; });
       rows.forEach(function(r, ri){
         var row = ws.getRow(7 + ri);
@@ -412,7 +451,7 @@
     // summary sheet
     var sm = wb.addWorksheet('Summary', {properties: {tabColor: {argb: TEAL}}, views: [{showGridLines: false}]}), s = D.s, rc = reconcile(D);
     sm.getColumn(1).width = 6; sm.getColumn(2).width = 18; sm.getColumn(3).width = 16; sm.getColumn(4).width = 34; sm.getColumn(5).width = 16; sm.getColumn(6).width = 16; sm.getColumn(7).width = 16; sm.getColumn(8).width = 16; sm.getColumn(9).width = 16;
-    banner(sm, 'HSE Observation Register - Summary', 'Generated ' + fmtDate(Date.now()) + '   |   Source: HSE Observation Dashboard', 9);
+    banner(sm, 'HSE Observation Register - Summary', 'Generated ' + fmtDate(Date.now()) + (D.who ? '   |   Observer: ' + D.who : '') + '   |   Source: HSE Observation Dashboard', 9);
     function kv(r0, rows2, head2){ var hr2 = sm.getRow(r0); head2.forEach(function(h, i){ var c = hr2.getCell(4 + i); c.value = h; c.font = {name: 'Calibri', size: 10, bold: true, color: {argb: 'FFFFFFFF'}}; c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: NAVY}}; c.alignment = {horizontal: i ? 'right' : 'left'}; }); rows2.forEach(function(rw, ri){ var row = sm.getRow(r0 + 1 + ri); rw.forEach(function(v, i){ var c = row.getCell(4 + i); c.value = v; c.font = {name: 'Calibri', size: 10, bold: rw.bold || false}; c.alignment = {horizontal: i ? 'right' : 'left'}; c.border = {bottom: BORDER}; if(ri % 2) c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: LIGHT}}; }); }); return r0 + rows2.length + 2; }
     var r0 = kv(7, [['Total observations', s.tot, '100%'], ['Closed', s.closed, pct(s.closed, s.tot) + '%'], ['Open', s.open, pct(s.open, s.tot) + '%'], ['Positive', s.pos, pct(s.pos, s.tot) + '%'], ['Unsafe acts', s.act, pct(s.act, s.tot) + '%'], ['Unsafe conditions', s.cond, pct(s.cond, s.tot) + '%'], ['Other types', s.other, pct(s.other, s.tot) + '%'], ['High severity (4-5)', s.high, pct(s.high, s.tot) + '%'], ['Closure rate', s.closure + '%', '']], ['Key figures', 'Count', 'Share']);
     r0 = kv(r0 + 1, [['Records in the Observation Register sheet', rc.records], ['Closed + Open', rc.openPlusClosed], ['Positive + Unsafe acts + Unsafe conditions + Other', rc.typeSum], ['Total of all categories', rc.catSum], ['Result', rc.ok ? 'All counts reconcile' : 'CHECK COUNTS']], ['Record count check', 'Value']);
@@ -433,7 +472,7 @@
   }
 
   // ---------- run ----------
-  function slug(D){ return D.p.label.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60); }
+  function slug(D){ return (D.who ? D.who.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '_' : '') + D.p.label.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60); }
   function save(blob, name){ if(window.__reportDry){ window.__lastBlob = blob; window.__lastName = name; return; } var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   function runReport(btn){
     var kind = btn.getAttribute('data-r'), orig = btn.innerHTML; btn.disabled = true; btn.textContent = 'Preparing...'; msg('Preparing ' + (kind === 'xlsx' ? 'Excel register' : 'PDF') + '...');
