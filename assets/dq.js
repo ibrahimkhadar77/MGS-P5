@@ -4,6 +4,14 @@
   // Curated merges (key = lowercase cleaned name). Only clear same-person variants are merged automatically;
   // anything ambiguous is listed under "Possible duplicates" instead of being merged.
   var ALIASES = {
+    /* spelling merges added Dec 2026 */
+    'mudassar':'Muhammad Mudassar','hamza':'Hamza Khan','abdullah ali a almustafa':'Abdullah Almustafa','sadiq':'Sadiq Hussain Safwan','sidney':'Sidney Bentic',
+    'umer':'Muhammad Umar','umar':'Muhammad Umar','munawar':'Mohammed Munawwar','hussain mohammmed':'Hussain Mohammed','zakir khan':'Zakir Ullah Khan',
+    'carlo castillio':'Carlo Castillo','b. joseph':'B Joseph','muhammed asghar all':'Muhammad Asghar Ali','muhammed asghar alo':'Muhammad Asghar Ali',
+    'adeel shams ud din':'Adeel Shams','aftab abis':'Aftab Abid','faiyaz ahmad':'Faiyaz Ahmad Syed Raza Ahmad','faryan':'Faryan Qamar Ali','hafiz zaid':'Hafiz Zaid Ahmed',
+    'matthew diji':'Diji Matthew','muhammad waleed hussain':'Muhammad Waleed','kunwar':'Kunwar Dixit','mukesh':'Mukesh Shah','mosa':'Mosa Khan','sumodh':'Sumodh Sunil',
+    'tufail khan':'Tufail Ahmed Khan','vishnu':'Vishnu Dev','sheraz shoukat':'Muhammad Sheraz Shoukat','dilip panday':'Dilip Kumar Pamday','ank k john':'Anu K John',
+    'ishfaque ahmed.':'Ishfaque Ahmed','md, salahudin':'Md Salahudin',
     'sk abdul quadir':'Abdul Quadir',
     'mujib':'Mujib Ur Rehman','mujib rehman':'Mujib Ur Rehman',
     'mushtaq':'Sayed Mushtaq Hussain','mushtaq hussain':'Sayed Mushtaq Hussain','sayed mushtaq':'Sayed Mushtaq Hussain','sayed mushtaq h':'Sayed Mushtaq Hussain',
