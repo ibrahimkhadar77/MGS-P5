@@ -1,0 +1,45 @@
+/* Mobile / touch polish layer. Loaded after styles.css. Desktop (>700px, mouse) is untouched except tap feedback. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.tab-btn,.pager-btn,.seg-btn{-webkit-tap-highlight-color:rgba(15,118,110,.18);touch-action:manipulation}
+button:active:not(:disabled){transform:scale(.97);filter:brightness(.95)}
+
+/* Touch devices and phones: comfortable tap targets (44px) */
+@media (pointer:coarse),(max-width:700px){
+  .pager-btn{min-width:44px;min-height:44px;font-size:13px}
+  .expand-btn,.maximize-btn{min-width:44px;min-height:44px;font-size:16px}
+  .panel-maximize-btn{width:44px;height:44px}
+  .seg-btn{min-height:40px;padding:8px 14px;font-size:12.5px}
+  .tab-btn{padding:14px 8px;font-size:13.5px}
+  .closeout-btn{min-height:44px;padding:10px 14px;font-size:13px}
+  .trend-slider-reset{min-height:36px;padding:8px 12px;font-size:12px}
+  .trend-range-input{min-height:36px}
+  select,input[type=text],input[type=search],input[type=date],input[type=password],textarea{font-size:16px}
+  th,.pill,.attn-badge,.rep-rank,.detail-grid b{font-size:11px}
+}
+
+@media (max-width:700px){
+  /* Observation Log: record cards instead of a sideways-scrolling table */
+  .tab-content[data-tab="log"].active{height:auto;min-height:0;overflow:visible}
+  .log-scroll{overflow:visible;border:0;box-shadow:none;background:transparent}
+  .log-scroll table,.log-scroll tbody{display:block;width:100%}
+  .log-scroll thead{display:none}
+  tr.main-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"d s" "p p" "n n" "f f" "a a";gap:8px 10px;padding:14px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow-card)}
+  tr.main-row>td{display:block;padding:0;border:0;min-width:0}
+  tr.main-row>td:nth-child(1){grid-area:d;font-size:13px;font-weight:600;color:var(--ink-soft);align-self:center}
+  tr.main-row>td:nth-child(5){grid-area:s;justify-self:end}
+  tr.main-row>td:nth-child(2){grid-area:p}
+  tr.main-row>td:nth-child(3){grid-area:n}
+  tr.main-row>td:nth-child(4){grid-area:f;font-size:14px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+  tr.main-row>td:nth-child(6){grid-area:a;display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+  tr.main-row>td.action-cell .expand-btn,tr.main-row>td.action-cell .maximize-btn{flex:0 0 auto}
+  tr.main-row>td.action-cell .closeout-btn{flex:1 1 auto;margin-left:0}
+  tr.detail-row{display:block;margin:-4px 0 10px}
+  tr.detail-row>td{display:block;padding:14px;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+  .detail-grid{grid-template-columns:1fr;font-size:14px}
+  .no-results{display:block;padding:24px 12px;text-align:center}
+  /* Pager: wrap instead of overflow */
+  .pager,#logPager{flex-wrap:wrap;gap:6px}
+  /* Floating action button must never cover content */
+  body{padding-bottom:84px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
