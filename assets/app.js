@@ -189,12 +189,16 @@ function categoryKey(c){
 const CATEGORY_FIXES = [
   ['dump truck d no 313 equipped', 'Tools/Equipment Defects or Misuse'],
   ['pneumatic air compressor was being used for rock-breaking', 'Environmental'],
-  ['medical initiative well being', 'Health & Welfare'],
   ['barricading used for the exclusive zone', 'Barrication & Signages'],
-  ['dust control by water sprinkles', 'Environmental'],
-  ['maral loading, collecting, and screening', 'Environmental'],
   ['worker was observed crossing barricade', 'Procedure Compliance']
 ];
+// Good practices that were mistyped as unsafe are counted as Positive Reinforcement.
+const TYPE_FIXES = ['medical initiative well being', 'dust control by water sprinkles', 'maral loading, collecting, and screening'];
+function fixType(what, type){
+  const w = (what||'').toLowerCase().replace(/\s+/g, ' ');
+  if(!/positive/i.test(type||'') && TYPE_FIXES.some(k => w.includes(k))) return 'Positive Reinforcement (Good safety practice observed)';
+  return type;
+}
 function fixCategory(what, type, cat){
   if(/positive/i.test(type||'')) return 'Positive Observation';
   if(cat === 'Positive Observation'){
@@ -612,9 +616,9 @@ function parseRows(csvText){
       dateObs: find('date and time of observation') || find('date of observation') || findExact(['column 1','col_1']) || find('timestamp'),
       location: find('location of observation') || find('location') || (find('what specifically') ? 'Not stated' : ''),
       observer: find("observer's name") || find('observer name') || 'Unknown',
-      type: find('type of observation'),
+      type: fixType(find('what specifically'), find('type of observation')),
       what: find('what specifically'),
-      category: fixCategory(find('what specifically'), find('type of observation'), normalizeCategoryString(find('category of unsafe'))),
+      category: fixCategory(find('what specifically'), fixType(find('what specifically'), find('type of observation')), normalizeCategoryString(find('category of unsafe'))),
       severity: (()=>{ const n=parseInt(find('severity potential')); return isNaN(n)?null:Math.min(Math.max(n,1),5); })(),
       immediateAction: find('immediate action'),
       correctedOnSpot: find('corrected on the spot'),
@@ -642,9 +646,9 @@ function parseRowsFromObjects(flat){
       dateObs: find('date and time of observation') || find('date of observation') || findExact(['column 1','col_1']) || find('timestamp'),
       location: find('location of observation') || find('location') || (find('what specifically') ? 'Not stated' : ''),
       observer: find("observer's name") || find('observer name') || 'Unknown',
-      type: find('type of observation'),
+      type: fixType(find('what specifically'), find('type of observation')),
       what: find('what specifically'),
-      category: fixCategory(find('what specifically'), find('type of observation'), normalizeCategoryString(find('category of unsafe'))),
+      category: fixCategory(find('what specifically'), fixType(find('what specifically'), find('type of observation')), normalizeCategoryString(find('category of unsafe'))),
       severity: Number.isNaN(sev) ? null : Math.min(Math.max(sev,1),5),
       immediateAction: find('immediate action'),
       correctedOnSpot: find('corrected on the spot'),
