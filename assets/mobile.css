@@ -21,7 +21,8 @@ button:active:not(:disabled){transform:scale(.97);filter:brightness(.95)}
   /* Observation Log: record cards instead of a sideways-scrolling table */
   .tab-content[data-tab="log"].active{height:auto;min-height:0;overflow:visible}
   .log-scroll{overflow:visible;border:0;box-shadow:none;background:transparent}
-  .log-scroll table,.log-scroll tbody{display:block;width:100%}
+  .log-scroll table,.log-scroll tbody{display:block;width:100%!important;min-width:0!important;max-width:100%;table-layout:auto}
+  tr.main-row,tr.detail-row{width:auto;min-width:0;box-sizing:border-box}
   .log-scroll thead{display:none}
   tr.main-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"d s" "p p" "n n" "f f" "a a";gap:8px 10px;padding:14px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--shadow-card)}
   tr.main-row>td{display:block;padding:0;border:0;min-width:0}
