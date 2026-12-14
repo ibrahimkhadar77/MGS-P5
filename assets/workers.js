@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   var HSE = ['HSE Officer','HSE Supervisor','SMS Coordinator','Safety Officer'];
-  var SUP = ['Site Supervisor / Engineer','Foreman','Work Permit Reciever','Work Permit Receiver'];
+  var SUP = ['Construction Manager','Site Supervisor / Engineer','Foreman','Work Permit Reciever','Work Permit Receiver'];
   var COL = {'HSE team': '#1f4e79', 'Site supervision': '#0e9aa7', 'Workers': '#2e9e5b'};
   var chart = null;
   function groupOf(d){ return HSE.indexOf(d) > -1 ? 'HSE team' : SUP.indexOf(d) > -1 ? 'Site supervision' : 'Workers'; }
