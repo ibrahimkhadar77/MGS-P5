@@ -35,7 +35,7 @@ button:active:not(:disabled){transform:scale(.97);filter:brightness(.95)}
   tr.main-row>td.action-cell .expand-btn,tr.main-row>td.action-cell .maximize-btn{flex:0 0 auto}
   tr.main-row>td.action-cell .closeout-btn{flex:1 1 auto;margin-left:0}
   tr.detail-row{margin:-4px 0 10px}
-  tr.detail-row[style*="table-row"],tr.detail-row[style*="block"]{display:block!important}
+  tr.detail-row:not([style*="none"]){display:block!important}
   tr.detail-row[style*="none"]{display:none!important}
   .person span{font-size:11.5px!important}
   .rep-rank{font-size:11px!important}
