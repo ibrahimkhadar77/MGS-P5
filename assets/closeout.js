@@ -14,9 +14,28 @@
     '.co-row button{padding:8px 14px;border-radius:6px;border:0;font-weight:600;cursor:pointer}' +
     '.co-c{background:#e2e8f0;color:#334155}.co-ok{background:#0f766e;color:#fff}.co-ok[disabled]{opacity:.6;cursor:wait}' +
     '.co-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f2a4a;color:#fff;padding:12px 18px;border-radius:8px;z-index:100000;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}';
+  css += '.co-th{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.co-th div{position:relative}.co-th img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1}.co-th b{position:absolute;top:-6px;right:-6px;background:#b91c1c;color:#fff;border-radius:50%;width:18px;height:18px;line-height:18px;text-align:center;font-size:12px;cursor:pointer}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onerror = rej;
+      fr.onload = function () {
+        var im = new Image();
+        im.onerror = rej;
+        im.onload = function () {
+          var k = Math.min(1, 1280 / Math.max(im.width, im.height));
+          var cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          res(cv.toDataURL('image/jpeg', 0.72));
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
   function toast(m) { var t = document.createElement('div'); t.className = 'co-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4500); }
 
   document.addEventListener('click', function (e) {
@@ -28,21 +47,38 @@
     var ov = document.createElement('div'); ov.className = 'co-ov';
     ov.innerHTML = '<div class="co-box"><h3>Close out observation</h3><div class="co-sub">' + esc((r.what || '').slice(0, 160)) + '</div>' +
       '<label>What was done to close it? *</label><textarea rows="3" id="co-rem" placeholder="e.g. Area barricaded and housekeeping completed"></textarea>' +
+      '<label>Closeout photos (optional, up to 3)</label><input id="co-ph" type="file" accept="image/*" multiple><div class="co-th" id="co-th"></div>' +
       '<label>Your badge number *</label><input id="co-bdg" type="password" autocomplete="off">' +
       '<div class="co-err" id="co-err"></div><div class="co-row"><button class="co-c">Cancel</button><button class="co-ok">Mark as closed</button></div></div>';
     document.body.appendChild(ov);
     var err = ov.querySelector('#co-err'), ok = ov.querySelector('.co-ok');
     ov.querySelector('.co-c').onclick = function () { ov.remove(); };
+    var photos = [], th = ov.querySelector('#co-th');
+    function drawTh() {
+      th.innerHTML = '';
+      photos.forEach(function (p, i) {
+        var d = document.createElement('div'); d.innerHTML = '<img src="' + p + '"><b title="Remove">x</b>';
+        d.querySelector('b').onclick = function () { photos.splice(i, 1); drawTh(); };
+        th.appendChild(d);
+      });
+    }
+    ov.querySelector('#co-ph').onchange = function (ev) {
+      var files = Array.prototype.slice.call(ev.target.files || []);
+      ev.target.value = '';
+      files.slice(0, 3 - photos.length).reduce(function (pr, f) {
+        return pr.then(function () { return shrink(f).then(function (d) { if (photos.length < 3) photos.push(d); }).catch(function () { err.textContent = 'Could not read one of the photos.'; }); });
+      }, Promise.resolve()).then(drawTh);
+    };
     ok.onclick = function () {
       var rem = ov.querySelector('#co-rem').value.trim(), bd = ov.querySelector('#co-bdg').value.trim();
       if (!rem) { err.textContent = 'Please describe what was done.'; return; }
       if (!bd) { err.textContent = 'Please enter your badge number.'; return; }
       ok.disabled = true; ok.textContent = 'Saving...'; err.textContent = '';
       fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'close', row: r.sheetRow, ts: r.submittedTs, what: r.what, badge: bd, remarks: rem }) })
+        body: JSON.stringify({ action: 'close', row: r.sheetRow, ts: r.submittedTs, what: r.what, badge: bd, remarks: rem, photos: photos.map(function (d) { return { data: d }; }) }) })
         .then(function (x) { return x.json(); })
         .then(function (j) {
-          if (j && j.ok) { r.status = 'Closed'; ov.remove(); try { renderAll(); } catch (_) {} toast('Closed by ' + j.name); }
+          if (j && j.ok) { r.status = 'Closed'; ov.remove(); try { renderAll(); } catch (_) {} toast('Closed by ' + j.name + (j.photos ? ' (' + j.photos + ' photo' + (j.photos > 1 ? 's' : '') + ' saved)' : '')); }
           else { err.textContent = (j && j.error) || 'Could not close.'; ok.disabled = false; ok.textContent = 'Mark as closed'; }
         })
         .catch(function () { err.textContent = 'Network error. Please try again.'; ok.disabled = false; ok.textContent = 'Mark as closed'; });
