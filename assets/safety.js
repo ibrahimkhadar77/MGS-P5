@@ -34,30 +34,40 @@
     if(document.getElementById('bqclSafety')) return;
     var m = pick();
     var css = document.createElement('style');
-    css.textContent = '#bqclSafety{position:fixed;inset:0;z-index:100000;background:rgba(8,16,30,.72);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}' +
-      '#bqclSafety .card{background:#fff;color:#0f2a47;border-radius:14px;max-width:460px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}' +
-      '#bqclSafety .top{background:#0f2a47;padding:14px 20px;display:flex;align-items:center;gap:12px}' +
-      '#bqclSafety .top img{height:40px;width:auto;background:#fff;border-radius:6px;padding:4px 8px}' +
-      '#bqclSafety .top span{color:#8cc8d2;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}' +
-      '#bqclSafety .body{padding:22px 24px 8px}#bqclSafety h2{margin:0 0 8px;font-size:22px;line-height:1.25;color:#0f2a47}' +
-      '#bqclSafety p{margin:0;font-size:15px;line-height:1.6;color:#2b3a4d}' +
-      '#bqclSafety .bar{height:4px;background:#0e9aa7;width:56px;border-radius:2px;margin:0 0 14px}' +
-      '#bqclSafety .foot{padding:16px 24px 22px;display:flex;justify-content:flex-end}' +
-      '#bqclSafety button{background:#0f2a47;color:#fff;border:0;border-radius:8px;padding:10px 22px;font-weight:700;font-size:14px;cursor:pointer}' +
-      '#bqclSafety button:hover,#bqclSafety button:focus{background:#0e9aa7;outline:none}';
+    css.textContent = '@keyframes bqIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}@keyframes bqFade{from{opacity:0}to{opacity:1}}@keyframes bqPulse{0%,100%{box-shadow:0 0 0 0 rgba(14,154,167,.45)}50%{box-shadow:0 0 0 12px rgba(14,154,167,0)}}' +
+      '#bqclSafety{position:fixed;inset:0;z-index:100000;background:rgba(6,14,28,.68);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;animation:bqFade .3s ease-out}' +
+      '#bqclSafety .card{position:relative;background:#fff;color:#0f2a47;border-radius:20px;max-width:500px;width:100%;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:bqIn .45s cubic-bezier(.2,.8,.2,1)}' +
+      '#bqclSafety .hero{position:relative;background:#0f2a47;padding:22px 26px 54px;display:flex;align-items:center;justify-content:space-between;overflow:hidden}' +
+      '#bqclSafety .hero:before{content:"";position:absolute;right:-40px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(14,154,167,.28)}' +
+      '#bqclSafety .hero:after{content:"";position:absolute;right:60px;bottom:-70px;width:140px;height:140px;border-radius:50%;background:rgba(200,52,52,.35)}' +
+      '#bqclSafety .logo{position:relative;z-index:1;background:#fff;border-radius:10px;padding:6px 12px;display:flex}#bqclSafety .logo img{height:42px;width:auto}' +
+      '#bqclSafety .kick{position:relative;z-index:1;color:#bfe6ec;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;text-align:right;line-height:1.5}' +
+      '#bqclSafety .kick b{display:block;color:#fff;font-size:15px;letter-spacing:.1em}' +
+      '#bqclSafety .badge{position:absolute;left:26px;top:96px;width:64px;height:64px;border-radius:50%;background:#0e9aa7;border:5px solid #fff;display:flex;align-items:center;justify-content:center;z-index:2;animation:bqPulse 2.4s ease-in-out infinite}' +
+      '#bqclSafety .body{padding:46px 28px 6px}' +
+      '#bqclSafety .eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0e9aa7;margin:0 0 6px}' +
+      '#bqclSafety h2{margin:0 0 10px;font-size:28px;line-height:1.15;color:#0f2a47;font-weight:800;letter-spacing:-.01em}' +
+      '#bqclSafety p.msg{margin:0;font-size:16px;line-height:1.65;color:#3a4a5e}' +
+      '#bqclSafety .foot{padding:22px 28px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}' +
+      '#bqclSafety .proj{font-size:11px;color:#7a8799;line-height:1.4}' +
+      '#bqclSafety button{background:#0f2a47;color:#fff;border:0;border-radius:10px;padding:12px 24px;font-weight:700;font-size:14px;cursor:pointer;transition:background .2s,transform .15s;white-space:nowrap}' +
+      '#bqclSafety button:hover,#bqclSafety button:focus{background:#0e9aa7;outline:none;transform:translateY(-1px)}' +
+      '#bqclSafety .stripe{height:6px;background:repeating-linear-gradient(135deg,#f2b705 0 14px,#0f2a47 14px 28px)}' +
+      '@media (prefers-reduced-motion:reduce){#bqclSafety,#bqclSafety .card,#bqclSafety .badge{animation:none}}' +
+      '@media (max-width:440px){#bqclSafety h2{font-size:23px}#bqclSafety .proj{display:none}#bqclSafety .foot{justify-content:flex-end}}';
     document.head.appendChild(css);
-    var o = document.createElement('div'); o.id = 'bqclSafety'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Safety message');
-    var card = document.createElement('div'); card.className = 'card';
-    var top = document.createElement('div'); top.className = 'top';
-    var img = document.createElement('img'); img.alt = 'Bin Quraya'; img.src = 'assets/Bin_Quraya_Logo-2048x1130.png'; top.appendChild(img);
-    var tag = document.createElement('span'); tag.textContent = 'Safety first'; top.appendChild(tag);
-    var body = document.createElement('div'); body.className = 'body';
-    var bar = document.createElement('div'); bar.className = 'bar'; body.appendChild(bar);
-    var h = document.createElement('h2'); h.textContent = m[0]; body.appendChild(h);
-    var p = document.createElement('p'); p.textContent = m[1]; body.appendChild(p);
-    var foot = document.createElement('div'); foot.className = 'foot';
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Continue to dashboard'; foot.appendChild(b);
-    card.appendChild(top); card.appendChild(body); card.appendChild(foot); o.appendChild(card); document.body.appendChild(o);
+    function mk(tag, cls, txt){ var n = document.createElement(tag); if(cls) n.className = cls; if(txt != null) n.textContent = txt; return n; }
+    var o = mk('div'); o.id = 'bqclSafety'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Safety message');
+    var card = mk('div', 'card');
+    var hero = mk('div', 'hero');
+    var logo = mk('div', 'logo'); var img = document.createElement('img'); img.alt = 'Bin Quraya'; img.src = 'assets/Bin_Quraya_Logo-2048x1130.png'; logo.appendChild(img);
+    var kick = mk('div', 'kick', 'Safety message'); kick.insertBefore(mk('b', null, 'Safety first'), kick.firstChild);
+    hero.appendChild(logo); hero.appendChild(kick);
+    var badge = mk('div', 'badge'); badge.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>';
+    var body = mk('div', 'body'); body.appendChild(mk('p', 'eyebrow', 'Today’s reminder')); body.appendChild(mk('h2', null, m[0])); body.appendChild(mk('p', 'msg', m[1]));
+    var foot = mk('div', 'foot'); var proj = mk('div', 'proj'); proj.appendChild(document.createTextNode('Bin Quraya Company Ltd. (BQCL)')); proj.appendChild(document.createElement('br')); proj.appendChild(document.createTextNode('Master Gas System III, Package 05'));
+    var b = mk('button', null, 'Continue to dashboard'); b.type = 'button'; foot.appendChild(proj); foot.appendChild(b);
+    card.appendChild(hero); card.appendChild(badge); card.appendChild(body); card.appendChild(foot); card.appendChild(mk('div', 'stripe')); o.appendChild(card); document.body.appendChild(o);
     function close(){ if(o.parentNode) o.parentNode.removeChild(o); document.removeEventListener('keydown', key); }
     function key(e){ if(e.key === 'Escape' || e.key === 'Enter') close(); }
     b.addEventListener('click', close); document.addEventListener('keydown', key); b.focus();
