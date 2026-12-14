@@ -7,7 +7,7 @@
   var MONFULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var PERIOD = null;
   var HSE_TEAM = ['HSE Officer','HSE Supervisor','SMS Coordinator','Safety Officer'];
-  var SUPERVISION = ['Site Supervisor / Engineer','Foreman','Work Permit Reciever','Work Permit Receiver'];
+  var SUPERVISION = ['Construction Manager','Site Supervisor / Engineer','Foreman','Work Permit Reciever','Work Permit Receiver'];
   var PROJECT = 'Master Gas System III  -  Package 05';
 
   // ---------- date helpers (Riyadh) ----------
