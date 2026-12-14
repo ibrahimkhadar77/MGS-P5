@@ -614,6 +614,7 @@ function parseRows(csvText){
     const find = (needle) => { const k = keys.find(k=>k.toLowerCase().includes(needle)); return k?(r[k]||'').trim():''; };
     return {
       dateObs: find('date and time of observation') || find('date of observation') || findExact(['column 1','col_1']) || find('timestamp'),
+      sheetRow: Number(r['_row'])||0, submittedTs: find('timestamp'),
       location: find('location of observation') || find('location') || (find('what specifically') ? 'Not stated' : ''),
       observer: find("observer's name") || find('observer name') || 'Unknown',
       type: fixType(find('what specifically'), find('type of observation')),
@@ -644,6 +645,7 @@ function parseRowsFromObjects(flat){
     const findExact = (names) => { const k = keys.find(key => names.includes(String(key).trim().toLowerCase())); return k ? String(r[k] ?? '').trim() : ''; }; const sev = parseInt(find('severity potential'), 10);
     return {
       dateObs: find('date and time of observation') || find('date of observation') || findExact(['column 1','col_1']) || find('timestamp'),
+      sheetRow: Number(r['_row'])||0, submittedTs: find('timestamp'),
       location: find('location of observation') || find('location') || (find('what specifically') ? 'Not stated' : ''),
       observer: find("observer's name") || find('observer name') || 'Unknown',
       type: fixType(find('what specifically'), find('type of observation')),
@@ -1508,6 +1510,7 @@ function renderTable(rows){
       <td class="action-cell">
         <button class="expand-btn" data-i="${rowIndex}" title="Expand details">▾</button>
         <button class="maximize-btn" data-i="${rowIndex}" title="Maximize report">⤢</button>
+        ${open && r.sheetRow ? `<button class="closeout-btn" data-i="${rowIndex}" title="Close out this observation">✓ Close out</button>` : ''}
       </td>
     </tr>
     <tr class="detail-row" id="detail-${rowIndex}" style="display:none;"><td colspan="6">
