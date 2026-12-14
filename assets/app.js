@@ -442,6 +442,15 @@ function fmtNum(n){
   if(typeof n === 'number' && isFinite(n)) return n.toLocaleString('en-US');
   return n;
 }
+// Live-feed dates arrive as ISO timestamps; show them as readable Riyadh time. Imported rows keep their original text.
+function fmtObsDate(v){
+  v=String(v||'').trim(); if(!v) return '—';
+  if(/^\d{4}-\d{2}-\d{2}T/.test(v)){
+    const d=new Date(v);
+    if(!isNaN(d)) return d.toLocaleString('en-GB',{timeZone:'Asia/Riyadh',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','');
+  }
+  return v.split(' ')[0]||'—';
+}
 function escapeHtml(text){
   return String(text || '')
     .replace(/&/g, '&amp;')
@@ -1502,7 +1511,7 @@ function renderTable(rows){
     const tags = (r.category||'').split(',').map(s=>s.trim()).filter(Boolean).map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join('');
     return `
     <tr class="main-row" data-i="${rowIndex}">
-      <td class="km-cell">${(r.dateObs||'').split(' ')[0]||'—'}</td>
+      <td class="km-cell">${fmtObsDate(r.dateObs)}</td>
       <td class="person"><b>${escapeHtml(r.observer)}</b><span>${escapeHtml(r.designation)}</span></td>
       <td><span class="pill ${pillClassFor(dn)}">${natureLabel}</span></td>
       <td class="findings-cell">${escapeHtml((r.what||'').slice(0,90))}${(r.what||'').length>90?'…':''}</td>
