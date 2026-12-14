@@ -352,7 +352,7 @@ function openReportModal(row){
   body.innerHTML = `
     <div class="modal-meta">
       <span class="pill ${pillClassFor(dn)}">${natureLabel}</span>
-      <span class="modal-meta-item"><b>Date</b>${escapeHtml(row.dateObs || '—')}</span>
+      <span class="modal-meta-item"><b>Date</b>${escapeHtml(fmtObsDate(row.dateObs))}</span>
       <span class="modal-meta-item"><b>Status</b>${escapeHtml(row.status || '—')}</span>
       <span class="modal-meta-item"><b>Severity</b>${row.severity ? 'Level ' + row.severity : 'Not specified'}</span>
     </div>
