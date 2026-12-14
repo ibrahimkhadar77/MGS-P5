@@ -15,6 +15,7 @@
     '.no-err{color:#b91c1c;font-size:13px;margin-top:10px;min-height:16px}.no-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}' +
     '.no-row button{padding:9px 16px;border-radius:6px;border:0;font-weight:600;cursor:pointer}.no-c{background:#e2e8f0;color:#334155}.no-ok{background:#0f766e;color:#fff}.no-ok[disabled]{opacity:.6;cursor:wait}' +
     '.no-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f2a4a;color:#fff;padding:12px 18px;border-radius:8px;z-index:100000;font-size:14px}';
+  css += '@media(max-width:640px){body{padding-bottom:76px}.no-fab{right:12px;bottom:12px;padding:12px 16px;z-index:900}.no-ov{padding:0;align-items:stretch}.no-box{border-radius:0;max-width:none;min-height:100%;padding:16px 14px 28px}.no-box input[type=text],.no-box input[type=password],.no-box input[type=datetime-local],.no-box select,.no-box textarea{font-size:16px;padding:11px}.no-cats{max-height:200px}.no-cats label{padding:6px 2px;font-size:14px}.no-row button{padding:12px 18px;font-size:15px}.no-row{position:sticky;bottom:0;background:#fff;padding-top:8px}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(m) { var t = document.createElement('div'); t.className = 'no-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4500); }
