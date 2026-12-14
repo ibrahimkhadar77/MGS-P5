@@ -24,7 +24,7 @@
       '<p class="hint">HSE team, site supervision and workers (firewatch, helpers, operators, flagmen, riggers, drivers)</p>' +
       '<div class="g-wrap"><div class="g-chart"><canvas id="grpChart"></canvas><div class="g-center"><b id="grpTot">0</b><span>observations</span></div></div>' +
       '<div><div id="grpRows"></div><div class="g-sub">Top worker reporters</div><div class="reporter-list" id="grpWorkers"></div></div></div>';
-    var grid = tab.querySelector('.t-grid2'); if(grid && grid.parentNode) grid.parentNode.insertBefore(p, grid.nextSibling); else tab.appendChild(p);
+    var host = document.querySelector('.tab-panels'); if(!host || !host.parentNode) return false; host.parentNode.insertBefore(p, host.nextSibling); function sync(){ p.style.display = tab.classList.contains('active') ? '' : 'none'; } sync(); new MutationObserver(sync).observe(tab, {attributes: true, attributeFilter: ['class']});
     return true;
   }
   function render(){
