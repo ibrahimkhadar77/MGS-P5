@@ -185,6 +185,24 @@ const CATEGORY_ALIASES = {
 function categoryKey(c){
   return (c||'').trim().toLowerCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ').trim();
 }
+// Observations typed as unsafe but wrongly tagged 'Positive Observation' go to their proper category.
+const CATEGORY_FIXES = [
+  ['dump truck d no 313 equipped', 'Tools/Equipment Defects or Misuse'],
+  ['pneumatic air compressor was being used for rock-breaking', 'Environmental'],
+  ['medical initiative well being', 'Health & Welfare'],
+  ['barricading used for the exclusive zone', 'Barrication & Signages'],
+  ['dust control by water sprinkles', 'Environmental'],
+  ['maral loading, collecting, and screening', 'Environmental'],
+  ['worker was observed crossing barricade', 'Procedure Compliance']
+];
+function fixCategory(what, type, cat){
+  if(/positive/i.test(type||'')) return 'Positive Observation';
+  if(cat === 'Positive Observation'){
+    const w = (what||'').toLowerCase().replace(/\s+/g, ' ');
+    for(const f of CATEGORY_FIXES){ if(w.includes(f[0])) return f[1]; }
+  }
+  return cat;
+}
 function normalizeCategoryString(raw){
   return (raw||'').split(',').map(c=>c.trim()).filter(Boolean).map(c=>{
     return CATEGORY_ALIASES[categoryKey(c)] || c;
@@ -596,7 +614,7 @@ function parseRows(csvText){
       observer: find("observer's name") || find('observer name') || 'Unknown',
       type: find('type of observation'),
       what: find('what specifically'),
-      category: /positive/i.test(find('type of observation')) ? 'Positive Observation' : normalizeCategoryString(find('category of unsafe')),
+      category: fixCategory(find('what specifically'), find('type of observation'), normalizeCategoryString(find('category of unsafe'))),
       severity: (()=>{ const n=parseInt(find('severity potential')); return isNaN(n)?null:Math.min(Math.max(n,1),5); })(),
       immediateAction: find('immediate action'),
       correctedOnSpot: find('corrected on the spot'),
@@ -626,7 +644,7 @@ function parseRowsFromObjects(flat){
       observer: find("observer's name") || find('observer name') || 'Unknown',
       type: find('type of observation'),
       what: find('what specifically'),
-      category: /positive/i.test(find('type of observation')) ? 'Positive Observation' : normalizeCategoryString(find('category of unsafe')),
+      category: fixCategory(find('what specifically'), find('type of observation'), normalizeCategoryString(find('category of unsafe'))),
       severity: Number.isNaN(sev) ? null : Math.min(Math.max(sev,1),5),
       immediateAction: find('immediate action'),
       correctedOnSpot: find('corrected on the spot'),
