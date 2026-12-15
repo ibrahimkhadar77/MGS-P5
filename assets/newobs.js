@@ -60,7 +60,7 @@
     var q = function (s) { return ov.querySelector(s); }, err = q('#no-err'), ok = q('.no-ok'), photos = [], th = q('#no-th');
     q('.no-c').onclick = function () { ov.remove(); };
     function refresh() {
-      var pos = /positive/i.test(q('#no-type').value), cl = !pos && q('#no-st').value === 'Closed';
+      var pos = /positive/i.test(q('#no-type').value), cl = !pos && (q('#no-st').value === 'Closed' || /near miss|stop work/i.test(q('#no-type').value));
       q('#no-sevw').style.display = pos ? 'none' : '';
       q('#no-stw').style.display = pos ? 'none' : '';
       q('#no-actl').textContent = cl ? 'Corrective action taken (required when Closed) *' : 'Corrective action taken';
@@ -82,7 +82,7 @@
       }, Promise.resolve()).then(drawTh);
     };
     ok.onclick = function () {
-      var type = q('#no-type').value, positive = /positive/i.test(type), need = !positive && q('#no-st').value === 'Closed';
+      var type = q('#no-type').value, positive = /positive/i.test(type), need = !positive && (q('#no-st').value === 'Closed' || /near miss|stop work/i.test(type));
       var cats = Array.prototype.map.call(ov.querySelectorAll('.no-cats input:checked'), function (c) { return c.value; });
       var dt = q('#no-dt').value, loc = q('#no-loc').value.trim(), what = q('#no-what').value.trim(), bd = q('#no-bdg').value.trim(), sev = q('#no-sev').value;
       var msg = !dt ? 'Enter the date and time.' : !loc ? 'Enter the location.' : !type ? 'Choose the type of observation.' : what.length < 10 ? 'Describe what was observed.' : !cats.length ? 'Choose at least one category.' : (!positive && !sev) ? 'Choose a severity.' : (!positive && !q('#no-st').value) ? 'Choose the status: Open or Closed.' : (need && !q('#no-act').value.trim()) ? 'Describe the corrective action taken.' : (need && !photos.length) ? 'Attach at least one photo as evidence of the corrective action.' : !bd ? 'Enter your badge number.' : '';
