@@ -45,7 +45,7 @@
     e.stopPropagation();
     var r = logRowsCache[Number(b.dataset.i)];
     if (!r) return;
-    var need = /near miss|stop work/i.test(r.type || '');
+    var need = true; // photo evidence is required for every close-out
     var ov = document.createElement('div'); ov.className = 'co-ov';
     ov.innerHTML = '<div class="co-box"><h3>Close out observation</h3><div class="co-sub">' + esc((r.what || '').slice(0, 160)) + '</div>' +
       '<label>What was done to close it? *</label><textarea rows="3" id="co-rem" placeholder="e.g. Area barricaded and housekeeping completed"></textarea>' +
@@ -74,7 +74,7 @@
     ok.onclick = function () {
       var rem = ov.querySelector('#co-rem').value.trim(), bd = ov.querySelector('#co-bdg').value.trim();
       if (!rem) { err.textContent = 'Please describe what was done.'; return; }
-      if (need && !photos.length) { err.textContent = 'Near Miss and Stop Work need at least one photo as evidence of the corrective action.'; return; }
+      if (need && !photos.length) { err.textContent = 'Attach at least one photo as evidence of the corrective action.'; return; }
       if (!bd) { err.textContent = 'Please enter your badge number.'; return; }
       ok.disabled = true; ok.textContent = 'Saving...'; err.textContent = '';
       fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
