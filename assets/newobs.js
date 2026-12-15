@@ -51,14 +51,19 @@
       '<label>Was it corrected on the spot?</label><select id="no-corr"><option value="">Select...</option>' + CORR.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
       '<div id="no-sevw"><label>Severity potential if left uncorrected (1 low - 5 high) *</label><select id="no-sev"><option value="">Select...</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>' +
       '<label>Responsible person</label><input type="text" id="no-resp">' +
-      '<label>Corrective action taken</label><input type="text" id="no-act">' +
-      '<label>Photos (optional, up to 3)</label><input type="file" id="no-ph" accept="image/*" multiple><div class="no-th" id="no-th"></div>' +
+      '<label id="no-actl">Corrective action taken</label><input type="text" id="no-act">' +
+      '<label id="no-phl">Photos (optional, up to 3)</label><input type="file" id="no-ph" accept="image/*" multiple><div class="no-th" id="no-th"></div>' +
       '<label>Your badge number *</label><input type="password" id="no-bdg" autocomplete="off">' +
       '<div class="no-err" id="no-err"></div><div class="no-row"><button class="no-c">Cancel</button><button class="no-ok">Submit observation</button></div></div>';
     document.body.appendChild(ov);
     var q = function (s) { return ov.querySelector(s); }, err = q('#no-err'), ok = q('.no-ok'), photos = [], th = q('#no-th');
     q('.no-c').onclick = function () { ov.remove(); };
-    q('#no-type').onchange = function () { q('#no-sevw').style.display = /positive/i.test(this.value) ? 'none' : ''; };
+    q('#no-type').onchange = function () {
+      q('#no-sevw').style.display = /positive/i.test(this.value) ? 'none' : '';
+      var nd = /near miss|stop work/i.test(this.value);
+      q('#no-actl').textContent = nd ? 'Corrective action taken (required for Near Miss / Stop Work) *' : 'Corrective action taken';
+      q('#no-phl').textContent = nd ? 'Evidence of corrective action: photos (required, up to 3) *' : 'Photos (optional, up to 3)';
+    };
     function drawTh() {
       th.innerHTML = '';
       photos.forEach(function (p, i) {
@@ -74,10 +79,10 @@
       }, Promise.resolve()).then(drawTh);
     };
     ok.onclick = function () {
-      var type = q('#no-type').value, positive = /positive/i.test(type);
+      var type = q('#no-type').value, positive = /positive/i.test(type), need = /near miss|stop work/i.test(type);
       var cats = Array.prototype.map.call(ov.querySelectorAll('.no-cats input:checked'), function (c) { return c.value; });
       var dt = q('#no-dt').value, loc = q('#no-loc').value.trim(), what = q('#no-what').value.trim(), bd = q('#no-bdg').value.trim(), sev = q('#no-sev').value;
-      var msg = !dt ? 'Enter the date and time.' : !loc ? 'Enter the location.' : !type ? 'Choose the type of observation.' : what.length < 10 ? 'Describe what was observed.' : !cats.length ? 'Choose at least one category.' : (!positive && !sev) ? 'Choose a severity.' : !bd ? 'Enter your badge number.' : '';
+      var msg = !dt ? 'Enter the date and time.' : !loc ? 'Enter the location.' : !type ? 'Choose the type of observation.' : what.length < 10 ? 'Describe what was observed.' : !cats.length ? 'Choose at least one category.' : (!positive && !sev) ? 'Choose a severity.' : (need && !q('#no-act').value.trim()) ? 'Describe the corrective action taken.' : (need && !photos.length) ? 'Attach at least one photo as evidence of the corrective action.' : !bd ? 'Enter your badge number.' : '';
       if (msg) { err.textContent = msg; return; }
       var iso = new Date(dt + ':00+03:00');
       if (isNaN(iso.getTime())) { err.textContent = 'Check the date and time.'; return; }
