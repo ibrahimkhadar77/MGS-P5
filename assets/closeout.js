@@ -45,10 +45,11 @@
     e.stopPropagation();
     var r = logRowsCache[Number(b.dataset.i)];
     if (!r) return;
+    var need = /near miss|stop work/i.test(r.type || '');
     var ov = document.createElement('div'); ov.className = 'co-ov';
     ov.innerHTML = '<div class="co-box"><h3>Close out observation</h3><div class="co-sub">' + esc((r.what || '').slice(0, 160)) + '</div>' +
       '<label>What was done to close it? *</label><textarea rows="3" id="co-rem" placeholder="e.g. Area barricaded and housekeeping completed"></textarea>' +
-      '<label>Closeout photos (optional, up to 3)</label><input id="co-ph" type="file" accept="image/*" multiple><div class="co-th" id="co-th"></div>' +
+      '<label>' + (need ? 'Evidence of corrective action: photos (required, up to 3) *' : 'Closeout photos (optional, up to 3)') + '</label><input id="co-ph" type="file" accept="image/*" multiple><div class="co-th" id="co-th"></div>' +
       '<label>Your badge number *</label><input id="co-bdg" type="password" autocomplete="off">' +
       '<div class="co-err" id="co-err"></div><div class="co-row"><button class="co-c">Cancel</button><button class="co-ok">Mark as closed</button></div></div>';
     document.body.appendChild(ov);
@@ -73,6 +74,7 @@
     ok.onclick = function () {
       var rem = ov.querySelector('#co-rem').value.trim(), bd = ov.querySelector('#co-bdg').value.trim();
       if (!rem) { err.textContent = 'Please describe what was done.'; return; }
+      if (need && !photos.length) { err.textContent = 'Near Miss and Stop Work need at least one photo as evidence of the corrective action.'; return; }
       if (!bd) { err.textContent = 'Please enter your badge number.'; return; }
       ok.disabled = true; ok.textContent = 'Saving...'; err.textContent = '';
       fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
