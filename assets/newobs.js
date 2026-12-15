@@ -63,7 +63,7 @@
       var pos = /positive/i.test(q('#no-type').value), cl = !pos && (q('#no-st').value === 'Closed' || /near miss|stop work/i.test(q('#no-type').value));
       q('#no-sevw').style.display = pos ? 'none' : '';
       q('#no-stw').style.display = pos ? 'none' : '';
-      q('#no-actl').textContent = cl ? 'Corrective action taken (required when Closed) *' : 'Corrective action taken';
+      q('#no-actl').textContent = cl ? 'Corrective action taken (required for Closed, Near Miss and Stop Work) *' : 'Corrective action taken';
       q('#no-phl').textContent = cl ? 'Evidence of corrective action: photos (required, up to 3) *' : 'Photos (optional, up to 3)';
     }
     q('#no-type').onchange = refresh; q('#no-st').onchange = refresh;
