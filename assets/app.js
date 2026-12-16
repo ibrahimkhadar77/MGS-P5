@@ -870,10 +870,10 @@ function dayOverDayTrend(rows, matchFn){
     else if(sameDay(d, yesterday)) yestCount++;
   });
   if(todayCount===0 && yestCount===0) return null;
-  if(yestCount===0) return {dir:'up', value:'New', label:'Today'};
+  if(yestCount===0) return {dir:'up', value:'New', label:'Today '+todayCount+' · Yesterday 0'};
   const pct = Math.round(((todayCount-yestCount)/yestCount)*100);
-  if(pct===0) return {dir:'flat', value:'0%', label:'vs Yesterday'};
-  return {dir: pct>0?'up':'down', value:`${pct>0?'+':''}${pct}%`, label:'vs Yesterday'};
+  if(pct===0) return {dir:'flat', value:'0%', label:'Today '+todayCount+' · Yesterday '+yestCount};
+  return {dir: pct>0?'up':'down', value:`${pct>0?'+':''}${pct}%`, label:'Today '+todayCount+' · Yesterday '+yestCount};
 }
 // Executive two-line format: a prominent value line (arrow + number) with a smaller,
 // secondary comparison label underneath -- e.g. "▲ +143%" over "vs Yesterday".
@@ -1469,6 +1469,7 @@ function renderRateAndAging(rows){
 
 function renderTable(rows){
   const sorted = [...rows].sort((a,b)=>{
+    if(window.__logCmp) return window.__logCmp(a,b);
     const da = parseDate(a.dateObs), db = parseDate(b.dateObs);
     return (db?db.getTime():0) - (da?da.getTime():0);
   });
@@ -1966,7 +1967,8 @@ async function loadData(){
     document.getElementById('sourceNote').textContent = 'Source unavailable';
     populateDropdowns(); syncDropdowns(); renderAll();
     setSync(true, 'Live data unavailable');
-    showBanner(`<b>Could not load configured source</b> (${err.message}). Current mode: <b>${DATA_SOURCE_MODE}</b>. Check only this mode configuration for Sheet ID ${SHEET_ID}.`);
+    console.warn('Data load failed:', err && err.message);
+    showBanner(`<b>Live data is temporarily unavailable.</b> ${ALL_ROWS.length ? 'The figures shown are from the last successful load.' : 'No data has been loaded yet.'} Please check your connection and refresh in a minute.`);
   }
   document.getElementById('countNote').textContent = fmtNum(ALL_ROWS.length) + ' total observations loaded';
 }
