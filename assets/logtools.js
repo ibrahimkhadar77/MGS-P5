@@ -16,6 +16,7 @@
     var s=out.length+'|'+nature+'|'+mode+'|'+(out[0]?out[0].dateObs:'')+'|'+(out.length?out[out.length-1].dateObs:'');
     if(s!==sig){sig=s;loaded=W0;}return out;}
   function pageSize(rows){if(mode!=='week'||!rows.length)return 25;var G=groupsOf(sortDesc(rows)).g;if(loaded>=G.length)return rows.length;return Math.max(1,G[loaded].first);}
+  function scroller(){var sc=document.querySelector('.log-scroll');if(!sc)return null;return (/auto|scroll/.test(getComputedStyle(sc).overflowY)&&sc.scrollHeight>sc.clientHeight+4)?sc:null;}
   function more(){if(busy||loaded>=groups.length)return;busy=true;loaded=Math.min(groups.length,loaded+2);try{renderTable(lastRows);}finally{busy=false;}}
   function mk(){
     if($('logFilters'))return true;
@@ -38,7 +39,7 @@
     $('lfView').addEventListener('click',function(){mode=mode==='week'?'page':'week';loaded=W0;logPage=1;renderTable(lastRows);});
     $('lfClear').addEventListener('click',function(){nature='All';var c=Array.prototype.find.call(document.querySelectorAll('#rptBar button.chip'),function(b){return b.textContent.trim()==='All time';});if(c)c.click();var x=$('clearFiltersBtn');if(x)x.click();else renderAll();});
     $('lfWeek').addEventListener('change',function(e){var i=e.target.value;if(i==='')return;i=+i;if(i>=loaded){loaded=i+1;renderTable(lastRows);}
-      var h=document.querySelector('#logBody tr.week-hdr[data-g="'+i+'"]'),sc=document.querySelector('.log-scroll');if(!h||!sc)return;
+      var h=document.querySelector('#logBody tr.week-hdr[data-g="'+i+'"]'),sc=scroller();if(!h)return;if(!sc){window.scrollBy(0,h.getBoundingClientRect().top-12);return;}
       var th=sc.querySelector('thead th'),off=(th&&getComputedStyle(th).position==='sticky')?sc.querySelector('thead').offsetHeight:0;
       sc.scrollTop+=h.getBoundingClientRect().top-sc.getBoundingClientRect().top-off;});
     return true;
@@ -67,7 +68,7 @@
           tr.parentNode.insertBefore(h,tr);}});
       if(shown&&loaded<groups.length){var m=document.createElement('tr');m.className='week-more';m.innerHTML='<td colspan="6"><button type="button" class="lf-btn">Load older weeks</button></td>';body.appendChild(m);
         m.querySelector('button').onclick=more;
-        if('IntersectionObserver' in window){io=new IntersectionObserver(function(en){if(en[0].isIntersecting)more();},{root:document.querySelector('.log-scroll'),rootMargin:'300px'});io.observe(m);}}
+        if('IntersectionObserver' in window){io=new IntersectionObserver(function(en){if(en[0].isIntersecting)more();},{root:scroller(),rootMargin:'300px'});io.observe(m);}}
       var sum=$('logSummary');if(sum&&shown){sum.textContent='Showing '+shown+' of '+logRowsCache.length+' records · '+Math.min(loaded,groups.length)+' of '+groups.length+' weeks, newest first'+(loaded<groups.length?' (scroll for older weeks)':'');}
     }
     var pg=$('logPager');if(mode==='week'&&pg)pg.innerHTML='';
