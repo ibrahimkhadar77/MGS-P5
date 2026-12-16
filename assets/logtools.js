@@ -83,7 +83,7 @@
    '.tab-panels.log-view{height:min(82vh,920px)}'+
    '#logBody tr.week-hdr td{background:rgba(14,154,167,.16);font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;padding:9px 14px;border-top:1px solid var(--line)}'+
    '#logBody tr.week-hdr td small{font-weight:500;opacity:.8;margin-left:12px;text-transform:none;letter-spacing:0}#logBody tr.week-more td{text-align:center;padding:14px}'+
-   '@media(max-width:700px){#logFilters label,#logFilters .lf-btn{flex:1 1 45%}#logFilters input,#logFilters select,.lf-btn{font-size:16px;min-height:44px}#logBody tr.week-hdr,#logBody tr.week-hdr td,#logBody tr.week-more,#logBody tr.week-more td{display:block;width:100%}}';
+   '@media(max-width:700px){.tab-panels.log-view{height:auto;min-height:0}.log-scroll{flex:none;height:68vh}#logFilters{gap:8px}#logFilters #lfSearch{flex:1 1 100%}#logFilters label{flex:1 1 calc(50% - 8px);min-width:0}#logFilters .lf-btn{flex:1 1 calc(50% - 8px)}#logFilters select{width:100%;min-width:0}#logFilters input,#logFilters select,.lf-btn{font-size:16px;min-height:42px}#logBody tr.week-hdr,#logBody tr.week-hdr td,#logBody tr.week-more,#logBody tr.week-more td{display:block;width:100%}}';
   document.head.appendChild(css);
   mk();try{if(ALL_ROWS.length)renderAll();}catch(e){}
 })();
