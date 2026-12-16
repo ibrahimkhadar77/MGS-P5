@@ -830,7 +830,6 @@ function renderAll(){
   renderCategoryDonut(rows);
   renderDesignation(rows);
   renderTopReporters(rows);
-  renderTopReportersPeriod(rows);
   renderSeverity(rows);
   renderHotspots(rows);
   renderCadence(rows);
@@ -1096,16 +1095,21 @@ function renderDesignation(rows){
 }
 
 function renderTopReporters(rows){
-  const counts = {};
-  rows.forEach(r=>{ counts[r.observer]=(counts[r.observer]||0)+1; });
-  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,10);
-  document.getElementById('topReporters').innerHTML = sorted.map((s,i)=>`
+  const list = document.getElementById('topReporters');
+  if(!list) return;
+  const sorted = computeTopReportersByPeriod(rows, reporterPeriod);
+  if(!sorted.length){
+    const emptyLabel = reporterPeriod==='monthly' ? 'this month' : reporterPeriod==='ptd' ? 'for the current filters' : 'this week';
+    list.innerHTML = '<div class="aging-empty">No reports yet '+emptyLabel+'.</div>';
+    return;
+  }
+  list.innerHTML = sorted.map((s,i)=>`
     <div class="rep-row ${FILTERS.observer===s[0]?'active':''}" data-name="${escapeHtml(s[0])}">
       <div class="rep-rank ${i===0?'gold':''}">${i+1}</div>
       <div class="rep-name">${escapeHtml(s[0])}</div>
       <div class="rep-count">${fmtNum(s[1])} reports</div>
     </div>`).join('');
-  Array.from(document.querySelectorAll('#topReporters .rep-row')).forEach(el=>{
+  Array.from(list.querySelectorAll('.rep-row')).forEach(el=>{
     el.addEventListener('click', ()=>{
       const name = el.getAttribute('data-name');
       FILTERS.observer = FILTERS.observer===name ? 'All' : name;
@@ -1113,6 +1117,13 @@ function renderTopReporters(rows){
     });
   });
 }
+document.getElementById('reporterPeriodToggle')?.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.seg-btn');
+  if(!btn || btn.classList.contains('active')) return;
+  Array.from(document.querySelectorAll('#reporterPeriodToggle .seg-btn')).forEach(b=>b.classList.toggle('active', b===btn));
+  reporterPeriod = btn.getAttribute('data-period');
+  renderTopReporters(getFilteredRows());
+});
 
 function renderSeverity(rows){
   const counts = {1:0,2:0,3:0,4:0,5:0,NA:0};
@@ -1155,7 +1166,7 @@ function renderHotspots(rows){
 // narrows to the current calendar week or month using the same weekKey/monthKey helpers
 // already used by the Weekly Cadence and Monthly Comparison charts, so "current week/month"
 // means the same thing everywhere on the dashboard. Read-only: never touches ALL_ROWS.
-let reporterPeriod = 'weekly';
+let reporterPeriod = 'ptd';
 // 'ptd' (project-to-date) is just "no date restriction" -- every row that already passes
 // the dashboard's own filters counts, same as the original all-time Top Reporters panel.
 function computeTopReportersByPeriod(rows, period){
@@ -1176,30 +1187,6 @@ function computeTopReportersByPeriod(rows, period){
   });
   return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,10);
 }
-function renderTopReportersPeriod(rows){
-  const list = document.getElementById('topReportersPeriod');
-  if(!list) return;
-  const sorted = computeTopReportersByPeriod(rows, reporterPeriod);
-  if(!sorted.length){
-    const emptyLabel = reporterPeriod==='monthly' ? 'this month' : reporterPeriod==='ptd' ? 'for the current filters' : 'this week';
-    list.innerHTML = `<div class="aging-empty">No reports yet ${emptyLabel}.</div>`;
-    return;
-  }
-  list.innerHTML = sorted.map((s,i)=>`
-    <div class="rep-row static">
-      <div class="rep-rank ${i===0?'gold':''}">${i+1}</div>
-      <div class="rep-name">${escapeHtml(s[0])}</div>
-      <div class="rep-count">${fmtNum(s[1])} reports</div>
-    </div>`).join('');
-}
-document.getElementById('reporterPeriodToggle')?.addEventListener('click', (e)=>{
-  const btn = e.target.closest('.seg-btn');
-  if(!btn || btn.classList.contains('active')) return;
-  Array.from(document.querySelectorAll('#reporterPeriodToggle .seg-btn')).forEach(b=>b.classList.toggle('active', b===btn));
-  reporterPeriod = btn.getAttribute('data-period');
-  renderTopReportersPeriod(getFilteredRows());
-});
-
 function renderCadence(rows){
   const byWeek = {};
   rows.forEach(r=>{ const d=parseDate(r.dateObs); if(!d) return; const k=weekKey(d); byWeek[k]=(byWeek[k]||0)+1; });
@@ -1380,6 +1367,8 @@ const MODAL_CHART_RENDERERS = {
 // Aging already uses). No new thresholds invented, no fabricated data -- this is purely
 // existing open/severity/aging data surfaced together for a faster "what needs eyes on it
 // right now" read, per the design brief's Attention Required section.
+let attnMode = null; // null = needs attention (critical or 14+ days) | 'crit' | 'overdue' | 'warm' | 'all'
+let attnSort = 'sev'; // 'sev' = critical first, 'age' = longest open first
 function renderAttention(rows){
   const list = document.getElementById('attentionList');
   const summary = document.getElementById('attentionSummary');
@@ -1393,24 +1382,23 @@ function renderAttention(rows){
   const isCritical = r => r.severity!==null && r.severity>=4;
   const critical = openRows.filter(isCritical);
   const overdue = openRows.filter(r=>r.days!==null && r.days>=30);
-  const overdueOnly = overdue.filter(r=>!isCritical(r));
-  const criticalSorted = [...critical].sort((a,b)=> (b.severity-a.severity) || ((b.days||0)-(a.days||0)));
-  const overdueSorted = [...overdueOnly].sort((a,b)=> (b.days||0)-(a.days||0));
-  const merged = [...criticalSorted, ...overdueSorted].slice(0,20);
-
+  const warm = openRows.filter(r=>r.days!==null && r.days>=14 && r.days<30);
+  const attnSet = openRows.filter(r=>isCritical(r) || (r.days!==null && r.days>=14));
+  const pool = attnMode==='crit' ? critical : attnMode==='overdue' ? overdue : attnMode==='warm' ? warm : attnMode==='all' ? openRows : attnSet;
+  const byAge = (a,b)=> (b.days||0)-(a.days||0);
+  const sorted = [...pool].sort(attnSort==='age' ? byAge : (a,b)=> ((isCritical(b)?b.severity:0)-(isCritical(a)?a.severity:0)) || byAge(a,b));
   if(summary){
-    summary.innerHTML = `
-      <span class="attn-summary-chip crit">${fmtNum(critical.length)} Critical Open (Sev 4-5)</span>
-      <span class="attn-summary-chip warn">${fmtNum(overdue.length)} Overdue 30+ Days</span>`;
+    const chip = (m,cls,n,txt)=>'<button type="button" class="attn-summary-chip '+cls+'" data-mode="'+m+'" style="font:inherit;cursor:pointer;border:0;'+(attnMode===m?'box-shadow:0 0 0 2px currentColor;':'')+'">'+fmtNum(n)+' '+txt+'</button>';
+    summary.innerHTML = chip('crit','crit',critical.length,'Critical Open (Sev 4-5)') + chip('overdue','warn',overdue.length,'Overdue 30+ Days') + chip('warm','warn',warm.length,'Aging 14-29 Days') + chip('all','warn',openRows.length,'All Open')
+      + '<span class="seg-toggle" id="attnSortToggle" style="margin-left:auto"><button type="button" class="seg-btn'+(attnSort==='sev'?' active':'')+'" data-sort="sev">Severity first</button><button type="button" class="seg-btn'+(attnSort==='age'?' active':'')+'" data-sort="age">Oldest first</button></span>';
   }
-
-  if(!merged.length){
-    list.innerHTML = `<div class="attn-empty">No critical or overdue open items in the current filters.</div>`;
+  if(!sorted.length){
+    list.innerHTML = '<div class="attn-empty">No matching open items in the current filters.</div>';
     return;
   }
-  list.innerHTML = merged.map(r=>{
+  list.innerHTML = sorted.map(r=>{
     const crit = isCritical(r);
-    const badge = crit ? `SEV ${r.severity}` : `${r.days}D OPEN`;
+    const badge = crit ? 'SEV '+r.severity : (r.days===null ? 'OPEN' : r.days+'D OPEN');
     const daysLabel = r.days===null ? '\u2014' : r.days+'d open';
     return `<div class="attn-row ${crit?'crit':'warn'}" data-loc="${escapeHtml(normLoc(r.location))}">
       <span class="attn-badge">${badge}</span>
@@ -1426,6 +1414,14 @@ function renderAttention(rows){
     });
   });
 }
+document.getElementById('attentionSummary')?.addEventListener('click', (e)=>{
+  const chipEl = e.target.closest('.attn-summary-chip');
+  const sortEl = e.target.closest('[data-sort]');
+  if(chipEl){ const m = chipEl.getAttribute('data-mode'); attnMode = attnMode===m ? null : m; }
+  else if(sortEl){ attnSort = sortEl.getAttribute('data-sort'); }
+  else return;
+  renderAttention(getFilteredRows());
+});
 
 function renderRateAndAging(rows){
   const withAnswer = rows.filter(r=>r.correctedOnSpot);
@@ -1438,33 +1434,6 @@ function renderRateAndAging(rows){
       <div class="rc-bar"><div class="rc-fill" style="width:${pct}%"></div></div>
     </div>`;
 
-  const now = new Date();
-  const openRows = rows.filter(r=>isOpenStatus(r.status)).map(r=>{
-    const d = parseDate(r.dateObs);
-    const days = d ? Math.max(0, Math.round((now - d)/86400000)) : null;
-    return {...r, days};
-  }).sort((a,b)=> (b.days||0)-(a.days||0));
-
-  const list = document.getElementById('agingList');
-  if(!openRows.length){
-    list.innerHTML = `<div class="aging-empty">No open items in the current filter — nothing overdue.</div>`;
-    return;
-  }
-  list.innerHTML = openRows.slice(0,25).map(r=>{
-    const days = r.days===null ? '—' : r.days+'d';
-    const cls = r.days>=30 ? 'hot' : r.days>=14 ? 'warm' : '';
-    return `<div class="aging-row" data-loc="${escapeHtml(normLoc(r.location))}">
-      <span class="aging-days ${cls}">${days}</span>
-      <span class="aging-meta"><b>${escapeHtml(r.location||'—')}</b> · ${escapeHtml(r.observer||'—')} · ${escapeHtml((r.what||'').slice(0,50))}</span>
-    </div>`;
-  }).join('');
-  Array.from(list.querySelectorAll('.aging-row')).forEach(el=>{
-    el.addEventListener('click', ()=>{
-      FILTERS.location = el.getAttribute('data-loc');
-      renderAll();
-      document.querySelector('.tab-btn[data-tab="insights"]').click();
-    });
-  });
 }
 
 function renderTable(rows){
