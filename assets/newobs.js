@@ -50,10 +50,10 @@
       '<label>Immediate action taken (if any)</label><input type="text" id="no-imm">' +
       '<label>Was it corrected on the spot?</label><select id="no-corr"><option value="">Select...</option>' + CORR.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
       '<div id="no-sevw"><label>Severity potential if left uncorrected (1 low - 5 high) *</label><select id="no-sev"><option value="">Select...</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>' +
+      '<div id="no-stw"><label>Status *</label><select id="no-st"><option value="">Select...</option><option value="Open">Open (action still needed, photos optional)</option><option value="Closed">Closed (already fixed, evidence photo required)</option></select></div>' +
       '<label>Responsible person</label><input type="text" id="no-resp">' +
       '<label id="no-actl">Corrective action taken</label><input type="text" id="no-act">' +
-      '<label id="no-phl">Photos (optional if Open, up to 3)</label><input type="file" id="no-ph" accept="image/*" multiple><div class="no-th" id="no-th"></div>' +
-      '<div id="no-stw"><label>Status * (choose Closed if the issue is already fixed)</label><select id="no-st"><option value="">Select...</option><option value="Open">Open (action still needed, photos optional)</option><option value="Closed">Closed (already fixed, evidence photo REQUIRED)</option></select></div>' +
+      '<label id="no-phl">Photos (optional, up to 3)</label><input type="file" id="no-ph" accept="image/*" multiple><div class="no-th" id="no-th"></div>' +
       '<label>Your badge number *</label><input type="password" id="no-bdg" autocomplete="off">' +
       '<div class="no-err" id="no-err"></div><div class="no-row"><button class="no-c">Cancel</button><button class="no-ok">Submit observation</button></div></div>';
     document.body.appendChild(ov);
@@ -64,7 +64,7 @@
       q('#no-sevw').style.display = pos ? 'none' : '';
       q('#no-stw').style.display = pos ? 'none' : '';
       q('#no-actl').textContent = cl ? 'Corrective action taken (required for Closed, Near Miss and Stop Work) *' : 'Corrective action taken';
-      q('#no-phl').textContent = cl ? 'Evidence of corrective action: photos (required, up to 3) *' : 'Photos (optional if Open, up to 3)';
+      q('#no-phl').textContent = cl ? 'Evidence of corrective action: photos (required, up to 3) *' : 'Photos (optional, up to 3)';
     }
     q('#no-type').onchange = refresh; q('#no-st').onchange = refresh;
     function drawTh() {
