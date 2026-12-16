@@ -57,6 +57,9 @@
     var bar = document.getElementById('rptBar'); if(!bar) return;
     Array.prototype.forEach.call(bar.querySelectorAll('[data-p]'), function(b){ b.classList.toggle('on', (PERIOD ? PERIOD.key : 'all') === b.getAttribute('data-p')); });
     var lbl = bar.querySelector('.p-label'); if(lbl) lbl.textContent = (PERIOD ? PERIOD.label : 'All data') + (curWho() ? '  |  Observer: ' + curWho() : '  |  All observers');
+    var sc = document.getElementById('rptScope'); if(!sc){ sc = document.createElement('div'); sc.id = 'rptScope'; sc.style.cssText = 'font-size:11.5px;opacity:.75;margin:2px 0 0'; var rowEl = bar.querySelector('.row:last-child'); (rowEl || bar).appendChild(sc); if(rowEl) rowEl.style.flexWrap = 'wrap'; sc.style.flexBasis = '100%'; }
+    var ig = []; try{ var f = FILTERS; if(f.status && f.status !== 'All') ig.push('Status = ' + f.status); if(f.designation && f.designation !== 'All') ig.push('Designation = ' + f.designation); if(f.category) ig.push('Category = ' + f.category); if(f.location) ig.push('Location = ' + f.location); if(f.search) ig.push('Search'); if(f._sev !== null && f._sev !== undefined) ig.push('Severity'); }catch(e){}
+    sc.textContent = 'Exports use the report period and Observer only. Status, Designation, Category and Location filters are not applied' + (ig.length ? ' (currently active, not applied: ' + ig.join(', ') + ')' : '') + '.';
   }
   function buildUI(){
     if(document.getElementById('rptBar')) return;
@@ -105,7 +108,7 @@
     o.closed = o.tot - o.open; o.other = o.tot - o.pos - o.act - o.cond; o.closure = pct(o.closed, o.tot); return o;
   }
   function curWho(){ try{ return (typeof FILTERS !== 'undefined' && FILTERS.observer && FILTERS.observer !== 'All') ? FILTERS.observer : null; }catch(e){ return null; } }
-  function whoTxt(D){ return D.who ? '   |   Observer: ' + D.who : ''; }
+  function whoTxt(D){ return D.who ? '   |   Observer: ' + D.who : '   |   All observers'; }
   function buildData(){
     var WHO = curWho();
     var allRows = ALL_ROWS, everyone = ALL_ROWS.filter(function(r){ return ts(r) !== null; });
@@ -431,7 +434,7 @@
       ws.addImage(logoId, {tl: {col: 0.15, row: 0.15}, ext: {width: lw, height: lh}});
       var tc = ws.getCell(1, 4); tc.value = 'Bin Quraya Company Ltd. (BQCL)'; tc.font = {name: 'Calibri', size: 10, bold: true, color: {argb: 'FF68748A'}};
       var t2 = ws.getCell(2, 4); t2.value = title; t2.font = {name: 'Calibri', size: 16, bold: true, color: {argb: NAVY}};
-      var t3 = ws.getCell(3, 4); t3.value = PROJECT.replace(/\s{2,}/g, ' ') + '   |   Period: ' + D.p.label; t3.font = {name: 'Calibri', size: 10, color: {argb: 'FF1E2939'}};
+      var t3 = ws.getCell(3, 4); t3.value = PROJECT.replace(/\s{2,}/g, ' ') + '   |   Period: ' + D.p.label + '   |   ' + (D.who ? 'Observer: ' + D.who : 'All observers') + '   |   Status / Designation / Category filters not applied'; t3.font = {name: 'Calibri', size: 10, color: {argb: 'FF1E2939'}};
       var t4 = ws.getCell(4, 4); t4.value = sub; t4.font = {name: 'Calibri', size: 9, italic: true, color: {argb: 'FF68748A'}};
       ws.headerFooter.oddHeader = '&L&"Calibri,Bold"Bin Quraya Company Ltd. (BQCL)&R&"Calibri"' + title; ws.headerFooter.oddFooter = '&L&"Calibri"' + PROJECT.replace(/\s{2,}/g, ' ') + ' - Confidential&RPage &P of &N';
       ws.pageSetup = {orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '6:6'};
