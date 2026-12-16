@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  var W0=3, mode='week', loaded=W0, nature='All', sig='', lastRows=[], groups=[], gOf={}, io=null, busy=false;
+  var sortKey='new', savedMode=null, W0=3, mode='week', loaded=W0, nature='All', sig='', lastRows=[], groups=[], gOf={}, io=null, busy=false;
   var fmtDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'});
   var $=function(i){return document.getElementById(i);};
   function dayOf(r){var d=parseDate(r.dateObs);if(!d)return null;var p=fmtDay.format(d).split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
@@ -28,6 +28,7 @@
       '<label><span>Nature</span><select id="lfNature"><option value="All">All</option><option value="positive">Positive</option><option value="nearmiss">Near miss</option><option value="unsafeact">Unsafe act</option><option value="unsafecondition">Unsafe condition</option></select></label>'+
       '<label><span>Status</span><select id="lfStatus"><option>All</option><option>Open</option><option>Closed</option></select></label>'+
       '<label><span>Observer</span><select id="lfObserver"><option>All</option></select></label>'+
+      '<label><span>Sort</span><select id="lfSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="sev">Severity (high to low)</option><option value="open">Open first</option></select></label>'+
       '<label id="lfWkW"><span>Jump to week</span><select id="lfWeek"><option value="">Select...</option></select></label>'+
       '<button type="button" class="lf-btn" id="lfView"></button><button type="button" class="lf-btn" id="lfClear">Clear all</button>';
     host.parentNode.insertBefore(d,host);
@@ -36,8 +37,12 @@
     $('lfObserver').addEventListener('change',function(e){FILTERS.observer=e.target.value;syncDropdowns();renderAll();});
     $('lfNature').addEventListener('change',function(e){nature=e.target.value;logPage=1;renderTable(lastRows);});
     $('lfRange').addEventListener('change',function(e){var v=e.target.value;if(!v)return;var c=Array.prototype.find.call(document.querySelectorAll('#rptBar button.chip'),function(b){return b.textContent.trim()===v;});if(c)c.click();});
+    $('lfSort').addEventListener('change',function(e){sortKey=e.target.value;var dd=function(r){var x=parseDate(r.dateObs);return x?x.getTime():0;};
+      var C={new:null,old:function(a,b){return dd(a)-dd(b);},sev:function(a,b){return (b.severity||0)-(a.severity||0)||dd(b)-dd(a);},open:function(a,b){return (isOpenStatus(b.status)?1:0)-(isOpenStatus(a.status)?1:0)||dd(b)-dd(a);}};
+      window.__logCmp=C[sortKey]||null;if(sortKey!=='new'){if(mode==='week'){savedMode='week';mode='page';}}else if(savedMode==='week'){mode='week';savedMode=null;}
+      loaded=W0;logPage=1;renderTable(lastRows);});
     $('lfView').addEventListener('click',function(){mode=mode==='week'?'page':'week';loaded=W0;logPage=1;renderTable(lastRows);});
-    $('lfClear').addEventListener('click',function(){nature='All';var c=Array.prototype.find.call(document.querySelectorAll('#rptBar button.chip'),function(b){return b.textContent.trim()==='All time';});if(c)c.click();var x=$('clearFiltersBtn');if(x)x.click();else renderAll();});
+    $('lfClear').addEventListener('click',function(){nature='All';sortKey='new';window.__logCmp=null;if(savedMode==='week'){mode='week';savedMode=null;}var c=Array.prototype.find.call(document.querySelectorAll('#rptBar button.chip'),function(b){return b.textContent.trim()==='All time';});if(c)c.click();var x=$('clearFiltersBtn');if(x)x.click();else renderAll();});
     $('lfWeek').addEventListener('change',function(e){var i=e.target.value;if(i==='')return;i=+i;if(i>=loaded){loaded=i+1;renderTable(lastRows);}
       var h=document.querySelector('#logBody tr.week-hdr[data-g="'+i+'"]'),sc=scroller();if(!h)return;if(!sc){window.scrollBy(0,h.getBoundingClientRect().top-12);return;}
       var th=sc.querySelector('thead th'),off=(th&&getComputedStyle(th).position==='sticky')?sc.querySelector('thead').offsetHeight:0;
@@ -52,9 +57,9 @@
     if(document.activeElement!==$('lfSearch'))$('lfSearch').value=FILTERS.search||'';
     var on=document.querySelector('#rptBar button.chip.on'),t=on?on.textContent.trim():'',sel=$('lfRange');
     sel.value=Array.prototype.some.call(sel.options,function(x){return x.value===t&&t;})?t:'';
-    var w=$('lfWeek');$('lfWkW').style.display=mode==='week'?'':'none';
+    var w=$('lfWeek');$('lfWkW').style.display=(mode==='week'&&sortKey==='new')?'':'none';
     w.innerHTML='<option value="">Select...</option>'+groups.map(function(g,i){return '<option value="'+i+'">'+escapeHtml(g.label)+' ('+g.n+')</option>';}).join('');
-    $('lfView').textContent=mode==='week'?'Switch to pages':'Switch to weekly scroll';
+    $('lfView').textContent=mode==='week'?'Switch to pages':'Switch to weekly scroll';$('lfView').style.display=sortKey==='new'?'':'none';$('lfSort').value=sortKey;
   }
   function post(){
     var body=$('logBody');if(!body)return;
