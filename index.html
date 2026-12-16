@@ -99,7 +99,6 @@
     <button class="tab-btn" data-tab="insights">Management Insights</button>
     <button class="tab-btn" data-tab="trends">Trends &amp; Compliance</button>
     <button class="tab-btn" data-tab="log">Observation Log</button>
-    <button class="tab-btn" data-tab="performance">Reporter Performance</button>
   </div>
 
   <div class="tab-panels">
@@ -146,7 +145,7 @@
         <div class="panel-head">
           <div class="panel-head-main"><svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Attention Required</div>
         </div>
-        <p class="hint">Critical-severity and overdue open items across the current filters &mdash; click a row to jump to it in the log.</p>
+        <p class="hint">Critical-severity and overdue open items across the current filters &mdash; click a row to filter by its location. Use the chips to narrow by age or severity.</p>
         <div class="attn-summary" id="attentionSummary"></div>
         <div class="attn-list" id="attentionList"></div>
       </div>
@@ -164,10 +163,15 @@
         </div>
         <div class="t-panel">
           <div class="panel-head">
-            <div class="panel-head-main"><svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Top Reporters</div>
+            <div class="panel-head-main">Top Reporters</div>
+            <div class="seg-toggle" id="reporterPeriodToggle">
+              <button type="button" class="seg-btn" data-period="weekly">Weekly</button>
+              <button type="button" class="seg-btn" data-period="monthly">Monthly</button>
+              <button type="button" class="seg-btn active" data-period="ptd">PTD</button>
+            </div>
             <button class="panel-maximize-btn" type="button" data-panel-target="topReporters" title="Maximize report" aria-label="Maximize report">⤢</button>
           </div>
-          <p class="hint">Click a reporter to filter</p>
+          <p class="hint">Click a reporter to filter · Weekly = current week, Monthly = current month, PTD = all dates in the current filters</p>
           <div class="reporter-list" id="topReporters"></div>
         </div>
       </div>
@@ -222,12 +226,6 @@
         </div>
         <div class="t-panel" style="gap:12px;">
           <div class="rate-card" id="rateCard"></div>
-          <div class="panel-head" style="margin-top:2px;">
-            <div class="panel-head-main"><svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Open Items Aging</div>
-            <button class="panel-maximize-btn" type="button" data-panel-target="agingList" title="Maximize report" aria-label="Maximize report">⤢</button>
-          </div>
-          <p class="hint">Longest-open items surface first · click to jump to log</p>
-          <div class="aging-list" id="agingList"></div>
         </div>
       </div>
     </div>
@@ -246,21 +244,6 @@
           </thead>
           <tbody id="logBody"></tbody>
         </table>
-      </div>
-    </div>
-
-    <div class="tab-content" data-tab="performance">
-      <div class="t-panel">
-        <div class="panel-head">
-          <div class="panel-head-main"><svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10"/><path d="M17 4v4a5 5 0 0 1-10 0V4"/><path d="M5 4a2 2 0 0 0-2 2v1a4 4 0 0 0 4 4"/><path d="M19 4a2 2 0 0 1 2 2v1a4 4 0 0 1-4 4"/></svg>Top Reporters Performance</div>
-          <div class="seg-toggle" id="reporterPeriodToggle">
-            <button type="button" class="seg-btn active" data-period="weekly">Weekly</button>
-            <button type="button" class="seg-btn" data-period="monthly">Monthly</button>
-            <button type="button" class="seg-btn" data-period="ptd">PTD</button>
-          </div>
-        </div>
-        <p class="hint">Weekly &amp; Monthly Reporting Leaders</p>
-        <div class="reporter-list" id="topReportersPeriod"></div>
       </div>
     </div>
 
@@ -317,7 +300,7 @@
   </div>
 </div>
 
-<script src="assets/dq.js?v=dq2"></script><script src="assets/app.js?v=dq11"></script>
+<script src="assets/dq.js?v=dq2"></script><script src="assets/app.js?v=dq12"></script>
 <script src="assets/report2.js?v=r5"></script>
 <script src="assets/workers.js?v=w3"></script>
 <script src="assets/safety.js?v=s2"></script>
