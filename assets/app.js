@@ -11,7 +11,7 @@ const DATA_SOURCE_MODE = "apps-script"; // apps-script | direct-sheet | auto
 const REFRESH_MS = 300 * 60 * 1000;
 
 const PALETTE = ['#10B981','#2563EB','#F59E0B','#7C3AED','#8B5CF6','#EF4444','#0D9488','#94A3B8','#F97316','#22C55E','#EC4899','#0EA5E9','#CA8A04','#334155'];
-const LOG_PAGE_SIZE = 25;
+let LOG_PAGE_SIZE = 25;
 
 /* ============================================================
    STATE
