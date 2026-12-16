@@ -68,12 +68,13 @@
       if(shown&&loaded<groups.length){var m=document.createElement('tr');m.className='week-more';m.innerHTML='<td colspan="6"><button type="button" class="lf-btn">Load older weeks</button></td>';body.appendChild(m);
         m.querySelector('button').onclick=more;
         if('IntersectionObserver' in window){io=new IntersectionObserver(function(en){if(en[0].isIntersecting)more();},{root:document.querySelector('.log-scroll'),rootMargin:'300px'});io.observe(m);}}
-      var sum=$('logSummary');if(sum&&shown){sum.textContent='Showing '+shown+' of '+logRowsCache.length+' records · '+Math.min(loaded,groups.length)+' of '+groups.length+' weeks, newest first (scroll for older weeks)';}
+      var sum=$('logSummary');if(sum&&shown){sum.textContent='Showing '+shown+' of '+logRowsCache.length+' records · '+Math.min(loaded,groups.length)+' of '+groups.length+' weeks, newest first'+(loaded<groups.length?' (scroll for older weeks)':'');}
     }
+    var pg=$('logPager');if(mode==='week'&&pg)pg.innerHTML='';
     bar();
   }
   var orig=window.renderTable;
-  window.renderTable=function(rows){var out=filt(rows);LOG_PAGE_SIZE=pageSize(out);orig(out);post();};
+  window.renderTable=function(rows){var out=filt(rows);if(mode==='week')logPage=1;LOG_PAGE_SIZE=pageSize(out);orig(out);post();};
   var css=document.createElement('style');
   css.textContent='#logFilters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0 4px}'+
    '#logFilters label{display:flex;flex-direction:column;gap:3px;font-size:11px;opacity:.95}#logFilters label span{font-weight:600;text-transform:uppercase;letter-spacing:.05em;opacity:.7;font-size:10.5px}'+
