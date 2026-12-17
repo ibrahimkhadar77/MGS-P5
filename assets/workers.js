@@ -1,11 +1,11 @@
 /* Reporting by group: HSE team, site supervision and workers. Adds one panel to the Reporters & Designation tab. */
 (function(){
   'use strict';
-  var HSE = ['HSE Officer','HSE Supervisor','SMS Coordinator','Safety Officer'];
-  var SUP = ['Construction Manager','Site Supervisor / Engineer','Foreman','Work Permit Reciever','Work Permit Receiver'];
+  var HSE = ['hse officer','hse supervisor','sms coordinator','safety officer','hse manager','hse manger','deputy hse manager','dupty manager hse','assistant hse manager'];
+  var SUP = ['construction manager','cm','site supervisor / engineer','foreman','civil foreman','civil supervisor','work permit reciever','work permit receiver'];
   var COL = {'HSE team': '#1f4e79', 'Site supervision': '#0e9aa7', 'Workers': '#2e9e5b'};
   var chart = null;
-  function groupOf(d){ return HSE.indexOf(d) > -1 ? 'HSE team' : SUP.indexOf(d) > -1 ? 'Site supervision' : 'Workers'; }
+  function groupOf(d){ var k = String(d || '').trim().toLowerCase(); return HSE.indexOf(k) > -1 ? 'HSE team' : SUP.indexOf(k) > -1 ? 'Site supervision' : 'Workers'; }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
   function build(){
     if(document.getElementById('grpPanel')) return true;
