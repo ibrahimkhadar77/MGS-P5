@@ -25,7 +25,7 @@
     var rng=['All time','Today','Yesterday','This week','Previous week','This month','Previous month'];
     d.innerHTML='<input id="lfSearch" type="search" placeholder="Search findings, location, observer...">'+
       '<label><span>Period</span><select id="lfRange"><option value="">Custom range</option>'+rng.map(function(x){return '<option>'+x+'</option>';}).join('')+'</select></label>'+
-      '<label><span>Nature</span><select id="lfNature"><option value="All">All</option><option value="positive">Positive</option><option value="nearmiss">Near miss</option><option value="unsafeact">Unsafe act</option><option value="unsafecondition">Unsafe condition</option></select></label>'+
+      '<label><span>Nature</span><select id="lfNature"><option value="All">All</option><option value="positive">Positive</option><option value="unsafeact">Unsafe act</option><option value="unsafecondition">Unsafe condition</option></select></label>'+
       '<label><span>Status</span><select id="lfStatus"><option>All</option><option>Open</option><option>Closed</option></select></label>'+
       '<label><span>Observer</span><select id="lfObserver"><option>All</option></select></label>'+
       '<label><span>Sort</span><select id="lfSort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="sev">Severity (high to low)</option><option value="open">Open first</option></select></label>'+
