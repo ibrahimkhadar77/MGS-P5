@@ -766,7 +766,7 @@ async function loadRowsFromDirectSheet(){
 }
 
 function applyLoadedRows(rows, sourceLabel){
-  ALL_ROWS = (window.DQ ? window.DQ.process(rows) : rows);
+  ALL_ROWS = (window.DQ ? window.DQ.process(rows) : rows).filter(r=>!/near\s*miss|stop\s*work/i.test(String(r.type||'')));
   hideBanner();
   document.getElementById('sourceNote').textContent = sourceLabel;
   populateDropdowns();
@@ -932,12 +932,12 @@ function renderKpis(rows){
     {cls:'k-green', quick:'positive', icon:ICONS.shield, badge:pctPositive+'%', badgeLabel:'Positive', num:positive, lbl:'SAFE PRACTICES', cap:'Positive observations', trend:trendPositive},
     {cls:'k-red', quick:'unsafeact', icon:ICONS.warn, badge:pctUnsafeAct+'%', badgeLabel:'Unsafe', num:unsafeAct, lbl:'UNSAFE ACTS', cap:'Behavior-related', trend:trendUnsafeAct},
     {cls:'k-navy', quick:'unsafecondition', icon:ICONS.hazard, badge:pctUnsafeCondition+'%', badgeLabel:'Conditions', num:unsafeCondition, lbl:'UNSAFE CONDITIONS', cap:'Environment/hazard-related', trend:trendUnsafeCondition},
-    {cls:'k-teal', quick:'nearmiss', icon:ICONS.pulse, badge:pctNearmiss+'%', badgeLabel:'Near Misses', num:nearmiss, lbl:'NEAR MISSES', cap:'Could have been worse', trend:trendNearmiss},
     {cls:'k-olive', quick:null, icon:ICONS.check, badge:null, badgeLabel:null, num:closureRate+'%', lbl:'CLOSURE RATE', cap:`${fmtNum(closed)} issues resolved`, trend:trendClosure},
   ];
   // "hero" only changes CSS class (larger number/icon) -- same data, same click-to-filter,
   // same everything else. Gives the KPI row a clear visual hierarchy instead of six
   // identical cards, per the design brief.
+  cards.forEach(c=>{ c.trend = null; }); // day-over-day trend lines removed by request
   document.getElementById('kpiRow').innerHTML = cards.map(c=>`
     <div class="kpi ${c.cls} ${c.hero?'kpi-hero':''} ${FILTERS.quick===c.quick && c.quick ? 'active':''}" data-quick="${c.quick||''}">
       <div class="kpi-top"><div class="kpi-ic">${svgIcon(c.icon,'width:15px;height:15px')}</div>${c.badge?`<div class="kpi-badge"><span class="badge-val">${c.badge}</span><span class="badge-lbl">${c.badgeLabel}</span></div>`:''}</div>
@@ -1216,7 +1216,6 @@ function renderMonthly(rows){
         { label:'Positive', data: months.map(m=>buckets[m].positive), backgroundColor:'#10B981', hoverBackgroundColor:'#0DA271', borderRadius:0, barPercentage:0.55, categoryPercentage:0.7 },
         { label:'Unsafe Act', data: months.map(m=>buckets[m].unsafeact), backgroundColor:'#EF4444', hoverBackgroundColor:'#E23636', borderRadius:0, barPercentage:0.55, categoryPercentage:0.7 },
         { label:'Unsafe Condition', data: months.map(m=>buckets[m].unsafecondition), backgroundColor:'#7C3AED', hoverBackgroundColor:'#6D28D9', borderRadius:0, barPercentage:0.55, categoryPercentage:0.7 },
-        { label:'Near miss', data: months.map(m=>buckets[m].nearmiss), backgroundColor:'#F59E0B', hoverBackgroundColor:'#E08E0B', borderRadius:0, barPercentage:0.55, categoryPercentage:0.7 },
         { label:'Other', data: months.map(m=>buckets[m].unsafeother), backgroundColor:'#94A3B8', hoverBackgroundColor:'#84919F', borderRadius:{topLeft:6,topRight:6,bottomLeft:0,bottomRight:0}, barPercentage:0.55, categoryPercentage:0.7 },
       ]
     },
@@ -1292,7 +1291,6 @@ function computeMonthlyDatasetsSnapshot(rows){
       { label:'Positive', data: months.map(m=>buckets[m].positive), backgroundColor:'#10B981', hoverBackgroundColor:'#0DA271', borderRadius:0, barPercentage:0.55, categoryPercentage:0.7 },
       { label:'Unsafe Act', data: months.map(m=>buckets[m].unsafeact), backgroundColor:'#EF4444', hoverBackgroundColor:'#E23636', borderRadius:0, barPercentage:0.55, categoryPercentage:0.7 },
       { label:'Unsafe Condition', data: months.map(m=>buckets[m].unsafecondition), backgroundColor:'#7C3AED', hoverBackgroundColor:'#6D28D9', borderRadius:0, barPercentage:0.55, categoryPercentage:0.7 },
-      { label:'Near miss', data: months.map(m=>buckets[m].nearmiss), backgroundColor:'#F59E0B', hoverBackgroundColor:'#E08E0B', borderRadius:0, barPercentage:0.55, categoryPercentage:0.7 },
       { label:'Other', data: months.map(m=>buckets[m].unsafeother), backgroundColor:'#94A3B8', hoverBackgroundColor:'#84919F', borderRadius:{topLeft:6,topRight:6,bottomLeft:0,bottomRight:0}, barPercentage:0.55, categoryPercentage:0.7 },
     ]
   };
@@ -1823,7 +1821,6 @@ function exportToPdf(){
     + '<div><b>' + fmtNum(counts.positive) + '</b><span>Safe practices</span></div>'
     + '<div><b>' + fmtNum(counts.unsafeact) + '</b><span>Unsafe acts</span></div>'
     + '<div><b>' + fmtNum(counts.unsafecondition) + '</b><span>Unsafe conditions</span></div>'
-    + '<div><b>' + fmtNum(counts.nearmiss) + '</b><span>Near misses</span></div>'
     + '<div><b>' + closureRate + '%</b><span>Closure rate</span></div>'
     + '</div>'
     + '<table><thead><tr><th>Date</th><th>Personnel</th><th>Nature</th><th>Location</th><th>Sev</th><th>Status</th><th>Findings</th></tr></thead><tbody>' + tableRows + '</tbody></table>'
