@@ -1,7 +1,7 @@
 /* New observation: HSE officers can submit an observation from the dashboard (badge-verified). */
 (function () {
   var URL_ = 'https://script.google.com/macros/s/AKfycbzdqH02gUYfWAcH2KRUat6yLT2SmHQQV4RkK_DHmVGQXMbPF_Ekzo5d5-0NH0RwGLVFeg/exec';
-  var TYPES = ['Unsafe Condition (Hazard in the environment)', 'Unsafe Act/Behavior (Person doing something wrong)', 'Near Miss (Incident that could have caused harm, but didn\'t)', 'Positive Reinforcement (Good safety practice observed)', 'Stop Work'];
+  var TYPES = ['Unsafe Condition (Hazard in the environment)', 'Unsafe Act/Behavior (Person doing something wrong)', 'Positive Reinforcement (Good safety practice observed)'];
   var CATS = ['Tools/Equipment Defects or Misuse', 'Vehicle/Equipment Operation', 'Housekeeping/Clutter', 'Personal Protective Equipment (PPE) Violation/Lack of PPE', 'Positive Observation', 'Environmental', 'Health & Welfare', 'Hot work / Fire Safety / Egress Issues', 'Barrication & Signages', 'Procedure Compliance', 'Manual Handling/Lifting', 'Excavation /Trench / Confined Space', 'Slips', 'Trips & Falls', 'Chemical/Material Handling', 'Procedure Violation/Lack of Training', 'Electrical Hazards/Lockout Tagout', 'Training', 'Working at Height/Fall Protection', 'Line of Fire', 'Heat Stress'];
   var CORR = ['Yes, by the observer', 'Yes, by the involved party', 'No, immediate correction was not possible'];
   var css = '.no-fab{position:fixed;right:18px;bottom:18px;z-index:9000;background:#0f766e;color:#fff;border:0;border-radius:28px;padding:12px 18px;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}.no-fab:hover{background:#115e59}' +
