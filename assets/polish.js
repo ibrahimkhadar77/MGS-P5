@@ -40,7 +40,7 @@
   /* print */
   '@page{size:A4 landscape;margin:10mm}'+
   '@media print{html,body{background:#fff!important;color:#000!important}.filter-bar,#rptBar,#fToggle,.theme-toggle,#logFilters,.no-fab,.pager,#logPager,.tabs,.tab-nav,.expand-btn,.maximize-btn,.closeout-btn,.panel-maximize-btn,[class*=fab],.safety-ov,#reportModal{display:none!important}'+
-  '.wrap{max-width:none;padding:0}.hero,.kpi,.t-panel{box-shadow:none!important;break-inside:avoid;border:1px solid #bbb!important}.kpis{grid-template-columns:repeat(6,1fr)!important}.tab-content{display:block!important;break-inside:avoid}.tab-panels{height:auto!important;min-height:0!important}.log-scroll{max-height:none!important;overflow:visible!important}#logBody tr{break-inside:avoid}}';
+  '.wrap{max-width:none;padding:0}.hero,.kpi,.t-panel{box-shadow:none!important;break-inside:avoid;border:1px solid #bbb!important}.kpis{grid-template-columns:repeat(5,1fr)!important}.tab-content{display:block!important;break-inside:avoid}.tab-panels{height:auto!important;min-height:0!important}.log-scroll{max-height:none!important;overflow:visible!important}#logBody tr{break-inside:avoid}}';
   var st=document.createElement('style');st.id='polishCss';st.textContent=css;document.head.appendChild(st);
 
   /* ---------- helpers ---------- */
@@ -62,7 +62,7 @@
     s.innerHTML='<button type="button" class="os amber" data-a="open"><b>'+fmt(open.length)+'</b><span>Open<br>observations</span></button>'+
       '<button type="button" class="os red" data-a="attn"><b>'+fmt(over)+'</b><span>Overdue<br>30+ days</span></button>'+
       '<button type="button" class="os red" data-a="attn"><b>'+fmt(crit)+'</b><span>Critical open<br>(severity 4-5)</span></button>'+
-      '<div class="os-rec"><b>Total '+fmt(r.length)+'</b> = '+fmt(cnt.positive)+' positive + '+fmt(cnt.unsafeact)+' unsafe acts + '+fmt(cnt.unsafecondition)+' unsafe conditions + '+fmt(cnt.nearmiss)+' near misses + '+fmt(cnt.stop)+' stop work + '+fmt(cnt.other)+' other/unclassified type'+(sum===r.length?' ✓':' ⚠ (does not add up)')+'. Day trend compares the day in progress with yesterday.</div>';
+      '<div class="os-rec"><b>Total '+fmt(r.length)+'</b> = '+fmt(cnt.positive)+' positive + '+fmt(cnt.unsafeact)+' unsafe acts + '+fmt(cnt.unsafecondition)+' unsafe conditions + '+fmt(cnt.other)+' other/unclassified type'+(sum===r.length?' ✓':' ⚠ (does not add up)')+'. Near miss and stop work records are not shown.</div>';
   }
   /* ---------- chart notes ---------- */
   function note(canvasId,key,html){var c=$(canvasId);if(!c)return;var host=c.closest('.t-panel')||c.parentNode;var n=host.querySelector('.chart-note[data-k="'+key+'"]');if(!n){n=document.createElement('div');n.className='chart-note';n.setAttribute('data-k',key);host.appendChild(n);}n.innerHTML=html;}
@@ -90,7 +90,7 @@
   setInterval(function(){var bar=$('rptBar');if(!bar)return;Array.prototype.forEach.call(bar.querySelectorAll('*'),function(e){
     if(e.children.length===0&&/^(Done|Ready)\b/.test((e.textContent||'').trim())){var t=seen.get(e);if(!t){seen.set(e,Date.now());}else if(Date.now()-t>8000){e.textContent='';seen.delete(e);}}});},2000);
   /* ---------- keyboard access + minimum text size ---------- */
-  var st2=document.createElement('style');st2.textContent='.kpi:focus-visible,.aging-row:focus-visible,.attn-row:focus-visible,.hs-row:focus-visible,.leg-row:focus-visible,.rep-row:focus-visible,tr.main-row:focus-visible{outline:2px solid #2f6fdb;outline-offset:1px}.rep-rank,.kpi-badge .badge-lbl,small,.kpi-trend .trend-label,.attn-badge,.pill,th{font-size:11px!important}';st2.textContent+='#attentionList{max-height:560px;overflow:auto}.tab-content[data-tab="trends"] .t-panel:nth-child(2){align-self:start;min-height:0;height:auto}#attentionSummary{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#attentionSummary .seg-toggle{margin-left:auto}';document.head.appendChild(st2);
+  var st2=document.createElement('style');st2.textContent='.kpi:focus-visible,.aging-row:focus-visible,.attn-row:focus-visible,.hs-row:focus-visible,.leg-row:focus-visible,.rep-row:focus-visible,tr.main-row:focus-visible{outline:2px solid #2f6fdb;outline-offset:1px}.rep-rank,.kpi-badge .badge-lbl,small,.kpi-trend .trend-label,.attn-badge,.pill,th{font-size:11px!important}';st2.textContent+='@media(min-width:1201px){.kpis{grid-template-columns:repeat(5,1fr)}}#attentionList{max-height:560px;overflow:auto}.tab-content[data-tab="trends"] .t-panel:nth-child(2){align-self:start;min-height:0;height:auto}#attentionSummary{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#attentionSummary .seg-toggle{margin-left:auto}';document.head.appendChild(st2);
   function kb(){try{Array.prototype.forEach.call(document.querySelectorAll('.kpi,.aging-row,.attn-row,.hs-row,.leg-row,.rep-row,tr.main-row'),function(e){if(e.getAttribute('tabindex')===null){e.setAttribute('tabindex','0');e.setAttribute('role','button');}});}catch(x){}}
   document.addEventListener('keydown',function(ev){if((ev.key==='Enter'||ev.key===' ')&&ev.target&&ev.target.matches&&ev.target.matches('.kpi,.aging-row,.attn-row,.hs-row,.leg-row,.rep-row,tr.main-row')){ev.preventDefault();ev.target.click();}});
   /* ---------- wrap renderAll ---------- */
