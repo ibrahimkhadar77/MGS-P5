@@ -20,19 +20,26 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(m) { var t = document.createElement('div'); t.className = 'no-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4500); }
   function shrink(file) {
-    return new Promise(function (res, rej) {
-      var fr = new FileReader(); fr.onerror = rej;
-      fr.onload = function () {
-        var im = new Image(); im.onerror = rej;
-        im.onload = function () {
-          var k = Math.min(1, 1280 / Math.max(im.width, im.height));
-          var cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
-          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.72));
+    function toJpeg(src, w, h) {
+      var k = Math.min(1, 1280 / Math.max(w, h)); var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+      cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', 0.72);
+    }
+    function viaReader() {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader(); fr.onerror = function () { rej(new Error('read')); };
+        fr.onload = function () {
+          var im = new Image(); im.onerror = function () { rej(new Error('decode')); };
+          im.onload = function () { try { res(toJpeg(im, im.width, im.height)); } catch (e) { rej(e); } };
+          im.src = fr.result;
         };
-        im.src = fr.result;
-      };
-      fr.readAsDataURL(file);
-    });
+        fr.readAsDataURL(file);
+      });
+    }
+    if (window.createImageBitmap) {
+      return createImageBitmap(file).then(function (b) { var d = toJpeg(b, b.width, b.height); if (b.close) b.close(); return d; }).catch(viaReader);
+    }
+    return viaReader();
   }
   function nowLocal() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
 
@@ -78,7 +85,7 @@
     q('#no-ph').onchange = function (ev) {
       var inp = ev.target, files = Array.prototype.slice.call(inp.files || []);
       files.slice(0, 3 - photos.length).reduce(function (pr, f) {
-        return pr.then(function () { return shrink(f).then(function (d) { if (photos.length < 3) photos.push(d); }).catch(function () { err.textContent = 'Could not read one of the photos.'; }); });
+        return pr.then(function () { return shrink(f).then(function (d) { if (photos.length < 3) photos.push(d); }).catch(function () { err.textContent = 'Could not read this photo. Please take it again or choose another one.'; }); });
       }, Promise.resolve()).then(function () { drawTh(); if (photos.length) err.textContent = ''; try { inp.value = ''; } catch (e) {} });
     };
     ok.onclick = function () {
