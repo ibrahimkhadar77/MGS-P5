@@ -92,7 +92,7 @@
       ok.disabled = true; ok.textContent = 'Submitting...'; err.textContent = '';
       fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({
         action: 'submit', badge: bd, status: q('#no-st').value, dateIso: iso.toISOString(), location: loc, type: type, what: what, categories: cats,
-        immediate: q('#no-imm').value, corrected: q('#no-corr').value, severity: sev, responsible: q('#no-resp').value, action_: '', actionTaken: q('#no-act').value,
+        immediate: q('#no-imm').value, corrected: q('#no-corr').value, severity: /positive/i.test(type) ? '0' : sev, responsible: q('#no-resp').value, action_: '', actionTaken: q('#no-act').value,
         photos: photos.map(function (d) { return { data: d }; }) }) })
         .then(function (x) { return x.json(); })
         .then(function (j) {
