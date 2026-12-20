@@ -767,6 +767,7 @@ async function loadRowsFromDirectSheet(){
 
 function applyLoadedRows(rows, sourceLabel){
   ALL_ROWS = (window.DQ ? window.DQ.process(rows) : rows).filter(r=>!/near\s*miss|stop\s*work/i.test(String(r.type||'')));
+  ALL_ROWS.forEach(r=>{ if(/positive/i.test(String(r.type||''))) r.severity = 0; });
   hideBanner();
   document.getElementById('sourceNote').textContent = sourceLabel;
   populateDropdowns();
