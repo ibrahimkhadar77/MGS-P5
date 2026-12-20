@@ -138,7 +138,7 @@
     var obs = countBy(rows, function(r){ return r.observer; }).filter(function(x){ return x[0] !== 'Unknown'; });
     var groups = countBy(rows, function(r){ return groupOf(r.designation || ''); });
     var sev = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0, NA: 0};
-    rows.forEach(function(r){ var v = sevNum(r); if(v === null || isNaN(v)) sev.NA++; else sev[Math.min(5, Math.max(1, Math.round(v)))]++; });
+    rows.forEach(function(r){ var v = sevNum(r); if(v === null || isNaN(v) || v === 0) sev.NA++; else sev[Math.min(5, Math.max(1, Math.round(v)))]++; });
     var openRows = rows.filter(isOpen), posRows = rows.filter(isPos);
     var highOpen = rows.filter(function(r){ var v = sevNum(r); return isOpen(r) && v !== null && v >= 4; }).sort(function(a, b){ return ts(a) - ts(b); });
     var rank = null; if(WHO){ var pc = {}; everyone.forEach(function(r){ if(!PERIOD || inRange(r, p)){ if(r.observer && r.observer !== 'Unknown') pc[r.observer] = (pc[r.observer] || 0) + 1; } }); var mine = pc[WHO] || 0, names = Object.keys(pc); rank = {pos: 1 + names.filter(function(k){ return pc[k] > mine; }).length, of: names.length}; }
