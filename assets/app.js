@@ -354,7 +354,7 @@ function openReportModal(row){
       <span class="pill ${pillClassFor(dn)}">${natureLabel}</span>
       <span class="modal-meta-item"><b>Date</b>${escapeHtml(fmtObsDate(row.dateObs))}</span>
       <span class="modal-meta-item"><b>Status</b>${escapeHtml(row.status || '—')}</span>
-      <span class="modal-meta-item"><b>Severity</b>${row.severity ? 'Level ' + row.severity : 'Not specified'}</span>
+      <span class="modal-meta-item"><b>Severity</b>${row.severity===0 ? 'Not applicable (positive)' : row.severity ? 'Level ' + row.severity : 'Not specified'}</span>
     </div>
     ${section('summary', 'Summary', `
       <div class="detail-grid modal-grid">
@@ -629,7 +629,7 @@ function parseRows(csvText){
       type: fixType(find('what specifically'), find('type of observation')),
       what: find('what specifically'),
       category: fixCategory(find('what specifically'), fixType(find('what specifically'), find('type of observation')), normalizeCategoryString(find('category of unsafe'))),
-      severity: (()=>{ const n=parseInt(find('severity potential')); return isNaN(n)?null:Math.min(Math.max(n,1),5); })(),
+      severity: (()=>{ const n=parseInt(find('severity potential')); return /positive/i.test(find('type of observation'))?0:(isNaN(n)?null:Math.min(Math.max(n,0),5)); })(),
       immediateAction: find('immediate action'),
       correctedOnSpot: find('corrected on the spot'),
       evidenceRaw: find('photo or evidence/closeout'),
@@ -660,7 +660,7 @@ function parseRowsFromObjects(flat){
       type: fixType(find('what specifically'), find('type of observation')),
       what: find('what specifically'),
       category: fixCategory(find('what specifically'), fixType(find('what specifically'), find('type of observation')), normalizeCategoryString(find('category of unsafe'))),
-      severity: Number.isNaN(sev) ? null : Math.min(Math.max(sev,1),5),
+      severity: /positive/i.test(find('type of observation')) ? 0 : (Number.isNaN(sev) ? null : Math.min(Math.max(sev,0),5)),
       immediateAction: find('immediate action'),
       correctedOnSpot: find('corrected on the spot'),
       evidenceRaw: find('photo or evidence/closeout'),
@@ -1493,7 +1493,7 @@ function renderTable(rows){
     <tr class="detail-row" id="detail-${rowIndex}" style="display:none;"><td colspan="6">
       <div class="detail-grid">
         <p><b>Location</b>${escapeHtml(r.location||'—')}</p>
-        <p><b>Severity</b>${r.severity ? 'Level '+r.severity+' of 5' : 'Not specified'}</p>
+        <p><b>Severity</b>${r.severity===0 ? 'Not applicable (positive)' : r.severity ? 'Level '+r.severity+' of 5' : 'Not specified'}</p>
         <p><b>Category tags</b>${tags||'—'}</p>
         <p><b>Immediate action</b>${escapeHtml(r.immediateAction||'—')}</p>
         <p><b>Corrected on the spot</b>${escapeHtml(r.correctedOnSpot||'—')}</p>
