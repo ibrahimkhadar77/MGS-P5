@@ -65,11 +65,10 @@
       });
     }
     ov.querySelector('#co-ph').onchange = function (ev) {
-      var files = Array.prototype.slice.call(ev.target.files || []);
-      ev.target.value = '';
+      var inp = ev.target, files = Array.prototype.slice.call(inp.files || []);
       files.slice(0, 3 - photos.length).reduce(function (pr, f) {
         return pr.then(function () { return shrink(f).then(function (d) { if (photos.length < 3) photos.push(d); }).catch(function () { err.textContent = 'Could not read one of the photos.'; }); });
-      }, Promise.resolve()).then(drawTh);
+      }, Promise.resolve()).then(function () { drawTh(); if (photos.length) err.textContent = ''; try { inp.value = ''; } catch (e) {} });
     };
     ok.onclick = function () {
       var rem = ov.querySelector('#co-rem').value.trim(), bd = ov.querySelector('#co-bdg').value.trim();
