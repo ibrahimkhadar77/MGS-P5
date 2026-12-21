@@ -80,7 +80,7 @@
       '<div class="row"><button type="button" class="rep" data-r="exec">&#8681; Executive Summary (PDF)</button><button type="button" class="rep" data-r="xlsx">&#8681; Observation Register (Excel)</button><button type="button" class="rep" data-r="detail">&#8681; Detailed Report (PDF)</button><span class="rmsg" id="rptMsg"></span></div>';
     bar.innerHTML = h;
     var anchor = document.getElementById('clearFiltersBtn');
-    var host = anchor ? (anchor.closest('.filters, .filter-bar, .toolbar') || anchor.parentNode) : null;
+    var host = anchor ? (anchor.closest('.fiObservation Register + Analysis (Excel)') || anchor.parentNode) : null;
     if(host && host.parentNode) host.parentNode.insertBefore(bar, host.nextSibling);
     else { var tabs = document.querySelector('.tabs'); (tabs && tabs.parentNode ? tabs.parentNode : document.body).insertBefore(bar, tabs || document.body.firstChild); }
     bar.addEventListener('click', function(e){
@@ -471,6 +471,7 @@
     var ch = cs.getRow(6); ['Category', 'Total', 'Closed', 'Open', 'Positive', 'Unsafe acts', 'Unsafe conditions', 'Closure rate'].forEach(function(h, i){ var c = ch.getCell(i + 1); c.value = h; c.font = {name: 'Calibri', size: 10, bold: true, color: {argb: 'FFFFFFFF'}}; c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: NAVY}}; c.alignment = {horizontal: i ? 'right' : 'left'}; });
     D.catRows.concat([{name: 'All categories', tot: s.tot, closed: s.closed, open: s.open, pos: s.pos, act: s.act, cond: s.cond, closure: s.closure}]).forEach(function(c, ri, arr){ var row = cs.getRow(7 + ri); [c.name, c.tot, c.closed, c.open, c.pos, c.act, c.cond, c.closure / 100].forEach(function(v, i){ var cell = row.getCell(i + 1); cell.value = v; cell.font = {name: 'Calibri', size: 10, bold: ri === arr.length - 1}; cell.alignment = {horizontal: i ? 'right' : 'left'}; cell.border = {bottom: BORDER}; if(i === 7) cell.numFmt = '0.0%'; if(ri % 2) cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: LIGHT}}; }); });
     cs.autoFilter = {from: {row: 6, column: 1}, to: {row: 6 + D.catRows.length + 1, column: 8}};
+    try{ if(window.HSEAnalysis){ var tp=parts(Date.now()); window.HSEAnalysis.add(wb,{D:D,vals:D.rows.map(function(r){return COLS.map(function(c){return c[2](r);});}),logo:{id:logoId,w:lw,h:lh},reportDate:new Date(Date.UTC(tp.y,tp.m,tp.d))}); } }catch(e){ console.error('Analysis tabs skipped',e); }
     return wb;
   }
 
