@@ -77,10 +77,10 @@
     var h = '<div class="row"><span class="p-title">Report period</span>';
     CHIPS.forEach(function(c){ h += '<button type="button" class="chip" data-p="' + c[0] + '">' + c[1] + '</button>'; });
     h += '<input type="date" id="pFrom" title="From"><span>to</span><input type="date" id="pTo" title="To"><button type="button" class="chip" data-p="custom">Apply</button><span class="p-label"></span></div>' +
-      '<div class="row"><button type="button" class="rep" data-r="exec">&#8681; Executive Summary (PDF)</button><button type="button" class="rep" data-r="xlsx">&#8681; Observation Register (Excel)</button><button type="button" class="rep" data-r="detail">&#8681; Detailed Report (PDF)</button><span class="rmsg" id="rptMsg"></span></div>';
+      '<div class="row"><button type="button" class="rep" data-r="exec">&#8681; Executive Summary (PDF)</button><button type="button" class="rep" data-r="xlsx">&#8681; Observation Register + Analysis (Excel)</button><button type="button" class="rep" data-r="detail">&#8681; Detailed Report (PDF)</button><span class="rmsg" id="rptMsg"></span></div>';
     bar.innerHTML = h;
     var anchor = document.getElementById('clearFiltersBtn');
-    var host = anchor ? (anchor.closest('.fiObservation Register + Analysis (Excel)') || anchor.parentNode) : null;
+    var host = anchor ? (anchor.closest('.filters, .filter-bar, .toolbar') || anchor.parentNode) : null;
     if(host && host.parentNode) host.parentNode.insertBefore(bar, host.nextSibling);
     else { var tabs = document.querySelector('.tabs'); (tabs && tabs.parentNode ? tabs.parentNode : document.body).insertBefore(bar, tabs || document.body.firstChild); }
     bar.addEventListener('click', function(e){
