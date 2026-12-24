@@ -71,7 +71,7 @@
       q('#no-sevw').style.display = pos ? 'none' : '';
       q('#no-stw').style.display = pos ? 'none' : '';
       q('#no-actl').textContent = cl ? 'Corrective action taken (required for Closed, Near Miss and Stop Work) *' : 'Corrective action taken';
-      q('#no-phl').textContent = cl ? 'Evidence of corrective action: photos (required, up to 3) *' : 'Photos (optional, up to 3)';
+      q('#no-phl').textContent = (cl || pos) ? 'Evidence of corrective action: photos (required, up to 3) *' : 'Photos (optional, up to 3)';
     }
     q('#no-type').onchange = refresh; q('#no-st').onchange = refresh;
     function drawTh() {
@@ -92,7 +92,7 @@
       var type = q('#no-type').value, positive = /positive/i.test(type), need = !positive && (q('#no-st').value === 'Closed' || /near miss|stop work/i.test(type));
       var cats = Array.prototype.map.call(ov.querySelectorAll('.no-cats input:checked'), function (c) { return c.value; });
       var dt = q('#no-dt').value, loc = q('#no-loc').value.trim(), what = q('#no-what').value.trim(), bd = q('#no-bdg').value.trim(), sev = q('#no-sev').value;
-      var msg = !dt ? 'Enter the date and time.' : !loc ? 'Enter the location.' : !type ? 'Choose the type of observation.' : what.length < 10 ? 'Describe what was observed.' : !cats.length ? 'Choose at least one category.' : (!positive && !sev) ? 'Choose a severity.' : (!positive && !q('#no-st').value) ? 'Choose the status: Open or Closed.' : (need && !q('#no-act').value.trim()) ? 'Describe the corrective action taken.' : (need && !photos.length) ? 'Attach at least one photo as evidence of the corrective action.' : !bd ? 'Enter your badge number.' : '';
+      var msg = !dt ? 'Enter the date and time.' : !loc ? 'Enter the location.' : !type ? 'Choose the type of observation.' : what.length < 10 ? 'Describe what was observed.' : !cats.length ? 'Choose at least one category.' : (!positive && !sev) ? 'Choose a severity.' : (!positive && !q('#no-st').value) ? 'Choose the status: Open or Closed.' : (need && !q('#no-act').value.trim()) ? 'Describe the corrective action taken.' : ((need || positive) && !photos.length) ? 'Attach at least one photo as evidence of the corrective action.' : !bd ? 'Enter your badge number.' : '';
       if (msg) { err.textContent = msg; return; }
       var iso = new Date(dt + ':00+03:00');
       if (isNaN(iso.getTime())) { err.textContent = 'Check the date and time.'; return; }
