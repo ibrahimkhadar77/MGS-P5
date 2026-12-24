@@ -10,7 +10,7 @@
   function thumb(u){ var id = fid(u); return id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w480' : (/\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/i.test(u) ? u : ''); }
   function closedRows(){ var rows = typeof getFilteredRows === 'function' ? getFilteredRows() : (window.ALL_ROWS || []); return rows.filter(function(r){ return !isOpenStatus(r.status); }); }
   function hasEv(r){ return r.evidenceUrls && r.evidenceUrls.length > 0; }
-  var CSS = '.tab-content[data-tab="evidence"]{overflow-y:auto;-webkit-overflow-scrolling:touch}#cevPanel .cv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 14px}' +
+  var CSS = '.tab-panels.cev-view{height:min(82vh,920px);min-height:560px}.tab-content[data-tab="evidence"]{overflow-y:auto;-webkit-overflow-scrolling:touch}#cevPanel .cv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 14px}' +
     '#cevPanel .cv-t{border:1px solid rgba(128,140,160,.28);border-radius:10px;padding:10px 12px}#cevPanel .cv-t b{display:block;font-size:24px;line-height:1.1}#cevPanel .cv-t span{font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.06em}' +
     '#cevPanel .cv-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}' +
     '#cevPanel .cv-bar input,#cevPanel .cv-bar select{background:transparent;color:inherit;border:1px solid rgba(128,140,160,.4);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px}#cevPanel .cv-bar select option{color:#111}' +
@@ -38,10 +38,11 @@
       '<div class="cv-grid" id="cevGrid"></div><div id="cevMore"></div></div>';
     host.appendChild(pane);
     btn.addEventListener('click', function(){
-      document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b === btn); }); var tp = document.querySelector('.tab-panels'); if(tp) tp.classList.add('log-view');
+      document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b === btn); }); var tp = document.querySelector('.tab-panels'); if(tp) tp.classList.add('cev-view');
       document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.toggle('active', c === pane); });
       render();
     });
+    document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('.tab-btn'); if(b && b !== btn){ var p = document.querySelector('.tab-panels'); if(p) p.classList.remove('cev-view'); } }, true);
     document.getElementById('cevQ').addEventListener('input', function(e){ q = e.target.value.toLowerCase(); shown = PAGE; render(); });
     document.getElementById('cevMode').addEventListener('change', function(e){ mode = e.target.value; shown = PAGE; render(); });
     document.getElementById('cevType').addEventListener('change', function(e){ type = e.target.value; shown = PAGE; render(); });
