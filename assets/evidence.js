@@ -1,13 +1,14 @@
 /* Closed observations with evidence: adds a "Closed with Evidence" tab (gallery of closed observations that have photos/files). */
 (function(){
   'use strict';
-  var PAGE = 24, shown = PAGE, mode = 'with', type = 'all', q = '';
+  var cur = [], PAGE = 24, shown = PAGE, mode = 'with', type = 'all', q = '';
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function kind(r){ var t = String(r.type || ''); return /positive/i.test(t) ? 'pos' : /act/i.test(t) ? 'act' : /condition/i.test(t) ? 'cond' : 'oth'; }
   var KL = {pos:'Positive', act:'Unsafe act', cond:'Unsafe condition', oth:'Other'}, KC = {pos:'#2e9e5b', act:'#d9822b', cond:'#d94a4a', oth:'#7b8794'};
   function fmt(d){ try { var x = d instanceof Date ? d : new Date(d); return isNaN(x) ? String(d || '') : x.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric', timeZone:'UTC'}); } catch(e){ return String(d || ''); } }
   function fid(u){ try { return typeof getDriveFileId === 'function' ? getDriveFileId(u) : ''; } catch(e){ return ''; } }
-  function thumb(u){ var id = fid(u); return id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w480' : (/\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/i.test(u) ? u : ''); }
+  function thumb(u){ var id = fid(u); return id ? (typeof getEvidencePreviewUrl === 'function' ? getEvidencePreviewUrl(u) : 'https://drive.google.com/uc?export=view&id=' + id) : (/\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/i.test(u) ? u : ''); }
+  function alt(u){ var id = fid(u); return id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w480' : u; }
   function closedRows(){ var rows = typeof getFilteredRows === 'function' ? getFilteredRows() : (window.ALL_ROWS || []); return rows.filter(function(r){ return !isOpenStatus(r.status); }); }
   function hasEv(r){ return r.evidenceUrls && r.evidenceUrls.length > 0; }
   var CSS = '.tab-panels.cev-view{height:min(82vh,920px);min-height:560px}.tab-content[data-tab="evidence"]{overflow-y:auto;-webkit-overflow-scrolling:touch}#cevPanel .cv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 14px}' +
@@ -31,7 +32,7 @@
     var btn = document.createElement('button'); btn.className = 'tab-btn'; btn.setAttribute('data-tab', 'evidence'); btn.textContent = 'Closed with Evidence'; tabs.appendChild(btn);
     var pane = document.createElement('div'); pane.className = 'tab-content'; pane.setAttribute('data-tab', 'evidence');
     pane.innerHTML = '<div class="t-panel" id="cevPanel"><div class="panel-head"><div class="panel-head-main">Closed Observations with Evidence</div><span class="sub" id="cevCount"></span></div>' +
-      '<p class="hint">Closed observations that have photos or files attached. Click a photo to view it. Follows the dashboard filters above.</p>' +
+      '<p class="hint">Closed observations that have photos or files attached. Click a card to open the full observation details and evidence. Follows the dashboard filters above.</p>' +
       '<div class="cv-tiles" id="cevTiles"></div>' +
       '<div class="cv-bar"><input id="cevQ" type="search" placeholder="Search observation, observer, location, category"><select id="cevMode"><option value="with">With evidence</option><option value="without">Closed without evidence</option><option value="all">All closed</option></select>' +
       '<select id="cevType"><option value="all">All types</option><option value="pos">Positive</option><option value="act">Unsafe act</option><option value="cond">Unsafe condition</option></select></div>' +
@@ -47,7 +48,7 @@
     document.getElementById('cevMode').addEventListener('change', function(e){ mode = e.target.value; shown = PAGE; render(); });
     document.getElementById('cevType').addEventListener('change', function(e){ type = e.target.value; shown = PAGE; render(); });
     document.getElementById('cevGrid').addEventListener('click', function(e){
-      var im = e.target.closest('.cv-img'); if(!im) return; var u = im.getAttribute('data-u'); if(u && typeof openEvidenceModal === 'function') openEvidenceModal(u);
+      var c = e.target.closest('.cv-card'); if(!c) return; var r = cur[Number(c.getAttribute('data-i'))]; if(r && typeof openReportModal === 'function') openReportModal(r);
     });
     return true;
   }
@@ -65,13 +66,13 @@
       if(q){ var s = (r.what + ' ' + r.observer + ' ' + r.location + ' ' + r.category).toLowerCase(); if(s.indexOf(q) < 0) return false; }
       return true;
     }).sort(function(a, b){ return (b.dateObs instanceof Date ? b.dateObs : new Date(b.dateObs)) - (a.dateObs instanceof Date ? a.dateObs : new Date(a.dateObs)) || (b.sheetRow - a.sheetRow); });
-    document.getElementById('cevCount').textContent = list.length + ' shown';
+    document.getElementById('cevCount').textContent = list.length + ' shown'; cur = list;
     if(!list.length){ g.innerHTML = '<div class="cv-empty">No closed observations match.</div>'; document.getElementById('cevMore').innerHTML = ''; return; }
-    g.innerHTML = list.slice(0, shown).map(function(r){
+    g.innerHTML = list.slice(0, shown).map(function(r, ix){
       var k = kind(r), urls = r.evidenceUrls || [], u = urls[0] || '', t = u ? thumb(u) : '';
-      var img = u ? '<div class="cv-img" data-u="' + esc(u) + '" title="View evidence">' + (t ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(t) + '" alt="Evidence" onerror="this.remove()">' : '') + '<span>' + (t ? '' : 'Open evidence') + '</span>' + (urls.length > 1 ? '<span class="cv-n">' + urls.length + ' files</span>' : '') + '</div>'
+      var img = u ? '<div class="cv-img" data-u="' + esc(u) + '" title="View evidence">' + (t ? '<img loading="lazy" src="' + esc(t) + '" data-alt="' + esc(alt(u)) + '" alt="Evidence" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=this.dataset.alt}else{this.remove()}">' : '') + '<span>' + (t ? '' : 'Open evidence') + '</span>' + (urls.length > 1 ? '<span class="cv-n">' + urls.length + ' files</span>' : '') + '</div>'
         : '<div class="cv-img" style="cursor:default">No evidence attached</div>';
-      return '<div class="cv-card">' + img + '<div class="cv-b"><div class="cv-m"><span>' + esc(fmt(r.dateObs)) + '</span><span class="cv-pill" style="background:' + KC[k] + '">' + KL[k] + '</span></div>' +
+      return '<div class="cv-card" data-i="' + ix + '" style="cursor:pointer" title="Open full observation details">' + img + '<div class="cv-b"><div class="cv-m"><span>' + esc(fmt(r.dateObs)) + '</span><span class="cv-pill" style="background:' + KC[k] + '">' + KL[k] + '</span></div>' +
         '<div class="cv-w">' + esc(String(r.what || '').replace(/\s+/g, ' ')) + '</div><div class="cv-f">' + esc(r.observer) + ' &middot; ' + esc(r.location) + '</div></div></div>';
     }).join('');
     document.getElementById('cevMore').innerHTML = list.length > shown ? '<button class="cv-more" type="button">Show more (' + (list.length - shown) + ' left)</button>' : '';
