@@ -9,6 +9,7 @@
   function fid(u){ try { return typeof getDriveFileId === 'function' ? getDriveFileId(u) : ''; } catch(e){ return ''; } }
   function thumb(u){ var id = fid(u); return id ? (typeof getEvidencePreviewUrl === 'function' ? getEvidencePreviewUrl(u) : 'https://drive.google.com/uc?export=view&id=' + id) : (/\.(png|jpe?g|gif|webp|bmp)(\?|#|$)/i.test(u) ? u : ''); }
   function alt(u){ var id = fid(u); return id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w480' : u; }
+  window.__cevX = function(i){ var s = document.createElement('span'); s.textContent = 'Photo preview unavailable. Click to open details.'; i.replaceWith(s); };
   function closedRows(){ var rows = typeof getFilteredRows === 'function' ? getFilteredRows() : (window.ALL_ROWS || []); return rows.filter(function(r){ return !isOpenStatus(r.status); }); }
   function hasEv(r){ return r.evidenceUrls && r.evidenceUrls.length > 0; }
   var CSS = '.tab-panels.cev-view{height:min(82vh,920px);min-height:560px}.tab-content[data-tab="evidence"]{overflow-y:auto;-webkit-overflow-scrolling:touch}#cevPanel .cv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 14px}' +
@@ -70,7 +71,7 @@
     if(!list.length){ g.innerHTML = '<div class="cv-empty">No closed observations match.</div>'; document.getElementById('cevMore').innerHTML = ''; return; }
     g.innerHTML = list.slice(0, shown).map(function(r, ix){
       var k = kind(r), urls = r.evidenceUrls || [], u = urls[0] || '', t = u ? thumb(u) : '';
-      var img = u ? '<div class="cv-img" data-u="' + esc(u) + '" title="View evidence">' + (t ? '<img loading="lazy" src="' + esc(t) + '" data-alt="' + esc(alt(u)) + '" alt="Evidence" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=this.dataset.alt}else{this.outerHTML='<span>Photo preview unavailable. Click to open details.</span>'}">' : '') + '<span>' + (t ? '' : 'Open evidence') + '</span>' + (urls.length > 1 ? '<span class="cv-n">' + urls.length + ' files</span>' : '') + '</div>'
+      var img = u ? '<div class="cv-img" data-u="' + esc(u) + '" title="View evidence">' + (t ? '<img loading="lazy" src="' + esc(t) + '" data-alt="' + esc(alt(u)) + '" alt="Evidence" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=this.dataset.alt}else{window.__cevX(this)}">' : '') + '<span>' + (t ? '' : 'Open evidence') + '</span>' + (urls.length > 1 ? '<span class="cv-n">' + urls.length + ' files</span>' : '') + '</div>'
         : '<div class="cv-img" style="cursor:default">No evidence attached</div>';
       return '<div class="cv-card" data-i="' + ix + '" style="cursor:pointer" title="Open full observation details">' + img + '<div class="cv-b"><div class="cv-m"><span>' + esc(fmt(r.dateObs)) + '</span><span class="cv-pill" style="background:' + KC[k] + '">' + KL[k] + '</span></div>' +
         '<div class="cv-w">' + esc(String(r.what || '').replace(/\s+/g, ' ')) + '</div><div class="cv-f">' + esc(r.observer) + ' &middot; ' + esc(r.location) + '</div></div></div>';
